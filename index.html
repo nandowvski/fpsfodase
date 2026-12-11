@@ -576,6 +576,7 @@
     </div>
     <div class="btnRow">
       <button type="button" class="bigBtn ghost" id="btnShopMenu">LOJA DO TREINO</button>
+      <button type="button" class="bigBtn ghost" id="btnFullscreenMenu">⛶ ENTRAR EM TELA CHEIA</button>
     </div>
     <div class="controls">
       <div><b>Mouse</b> mirar e girar a câmera igual ao CS, em todos os modos: é só mover, sem clicar nem segurar. Ao jogar, o jogo captura o mouse para a mira continuar girando mesmo quando ele passaria da borda da janela; se a captura não engatar, aparece um botão grande para clicar e capturar. A câmera só gira com o movimento real do mouse, nunca sozinha — <b>P</b> pausa (no celular, arrastar)</div>
@@ -586,6 +587,7 @@
       <div><b>Q / rodinha</b> trocar de arma no CS · <b>E</b> plantar / desarmar</div>
       <div><b>Shift</b> correr no treino / andar devagar no CS · <b>Espaço</b> pular no CS</div>
       <div><b>B</b> compra · <b>Tab</b> placar · <b>P</b> pausa</div>
+      <div><b>Tela cheia</b> pelo botão acima: durante a partida o jogo segura os atalhos do navegador que ele consegue interceptar e o <b>ESC</b> pausa dentro do jogo, sem fechar a tela. Para sair, pause e use <b>SAIR DA TELA CHEIA</b></div>
     </div>
     <div class="banner"><b>Parado, o tiro vai exatamente no centro da mira.</b> Andando, pulando ou atirando sem parar, a dispersão aumenta — pare, abaixe ou mire para recuperar a precisão, como no CS.</div>
   </div>
@@ -737,8 +739,10 @@
       <button type="button" class="bigBtn primary" id="btnResume">CONTINUAR</button>
       <button type="button" class="bigBtn" id="btnShopPause">LOJA DE ARMAS</button>
       <button type="button" class="bigBtn ghost" id="btnRestart">REINICIAR NÍVEL</button>
+      <button type="button" class="bigBtn ghost" id="btnFullscreenPause">⛶ ENTRAR EM TELA CHEIA</button>
       <button type="button" class="bigBtn ghost" id="btnToMenu">MENU INICIAL</button>
     </div>
+    <p class="tagline" style="margin:12px 0 0">Em tela cheia, <b>ESC</b> pausa aqui dentro, sem fechar o jogo. Para sair da tela cheia de verdade, use o botão <b>SAIR DA TELA CHEIA</b> acima.</p>
   </div>
 </div>
 
@@ -3338,6 +3342,137 @@ function stopInput(){
   S.firing=false; S.triggerHeld=false; S.ads=false; S.useHeld=false;
   if(typeof keys!=="undefined") for(var k in keys) keys[k]=false;
 }
+/* ===== tela cheia + trava de atalhos do navegador =====
+   Entrando em tela cheia pelo botão do jogo, pedimos a Keyboard Lock
+   API (Chrome/Edge): as teclas travadas chegam ao jogo em vez de
+   acionarem o navegador — principalmente o ESC, que assim pausa
+   dentro do jogo em vez de fechar a tela cheia. Sem suporte ou com
+   recusa, seguimos sem erro: o preventDefault dos atalhos
+   interceptáveis continua valendo, e se a tela cheia ou a captura do
+   mouse cair no meio da partida, pausamos na tela de retomar.
+   Limites honestos: segurar ESC por alguns segundos, Alt+F4,
+   Alt+Tab e alguns Ctrl+W são do sistema/navegador e nenhuma página
+   consegue bloquear. */
+var kbLockActive=false, kbLockPending=false;
+var pauseReason="";
+function fullscreenElement(){
+  return document.fullscreenElement||document.webkitFullscreenElement||null;
+}
+function isFullscreen(){ return !!fullscreenElement(); }
+function inMatchState(){
+  return S.state==="playing"||S.state==="csbuy"||S.state==="paused"||
+         S.state==="shop"||S.state==="csmatchend";
+}
+/* atalhos que a página tenta segurar durante a partida (guard ativo) */
+function shortcutGuardActive(){
+  return S.state==="playing"||S.state==="csbuy"||
+         (isFullscreen()&&inMatchState());
+}
+var KB_LOCK_KEYS=["Escape","Tab","Space","ContextMenu",
+  "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12",
+  "KeyW","KeyT","KeyN","KeyR","KeyS","KeyP","KeyF","KeyD","KeyL","KeyU",
+  "KeyJ","KeyH","KeyO","KeyI","KeyK","KeyE","KeyA","KeyC","KeyV","KeyX",
+  "KeyZ","KeyY","KeyQ","KeyB","KeyG","KeyM",
+  "Digit1","Digit2","Digit3","Digit4","Digit5","Digit6","Digit7","Digit8","Digit9","Digit0",
+  "ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","PageUp","PageDown",
+  "AltLeft","AltRight","MetaLeft","MetaRight"];
+function lockKeyboard(){
+  if(kbLockActive||kbLockPending) return;
+  if(!isFullscreen()||!inMatchState()) return;
+  var kb=navigator.keyboard;
+  if(!kb||typeof kb.lock!=="function") return; /* sem suporte: segue o jogo */
+  kbLockPending=true;
+  var done=function(ok){ kbLockPending=false; kbLockActive=!!ok; };
+  try{
+    var p=kb.lock(KB_LOCK_KEYS);
+    if(p&&typeof p.then==="function"){
+      p.then(function(){ done(true); },function(){
+        /* algum código recusado: tenta só o ESC, o mais importante */
+        try{
+          var p2=kb.lock(["Escape"]);
+          if(p2&&typeof p2.then==="function")
+            p2.then(function(){ done(true); },function(){ done(false); });
+          else done(true);
+        }catch(e){ done(false); }
+      });
+    } else done(true);
+  }catch(e){ done(false); }
+}
+function unlockKeyboard(){
+  kbLockActive=false; kbLockPending=false;
+  try{
+    var kb=navigator.keyboard;
+    if(kb&&typeof kb.unlock==="function") kb.unlock();
+  }catch(e){}
+}
+function syncKeyboardLock(){
+  /* trava só em tela cheia durante a partida; fora dela (menu, lobby,
+     sair da tela cheia) libera para o navegador voltar ao normal */
+  if(isFullscreen()&&inMatchState()) lockKeyboard();
+  else unlockKeyboard();
+  updateFullscreenButtons();
+}
+function updateFullscreenButtons(){
+  var label=isFullscreen()?"⛶ SAIR DA TELA CHEIA":"⛶ ENTRAR EM TELA CHEIA";
+  ["btnFullscreenMenu","btnFullscreenPause"].forEach(function(id){
+    var b=$(id); if(b) b.textContent=label;
+  });
+}
+function toggleFullscreen(){
+  if(isFullscreen()){
+    unlockKeyboard();
+    try{
+      var ex=document.exitFullscreen||document.webkitExitFullscreen;
+      if(ex){ var p=ex.call(document); if(p&&p.catch) p.catch(function(){}); }
+    }catch(e){}
+    return;
+  }
+  var el=document.documentElement;
+  var req=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!req){ toastSmall("Este navegador não permite tela cheia aqui"); return; }
+  try{
+    var p2=req.call(el);
+    if(p2&&typeof p2.catch==="function")
+      p2.catch(function(){
+        toastSmall("O navegador recusou a tela cheia — tente pelo link fora do Muse");
+      });
+  }catch(e){
+    toastSmall("O navegador recusou a tela cheia — tente pelo link fora do Muse");
+  }
+}
+/* true se o evento é um comando do navegador que devemos segurar
+   durante a partida. Teclas do jogo sem modificador (WASD, setas,
+   1-5, G, Q, Shift, Tab=placar, espaço=pular) nunca entram aqui. */
+function isBrowserShortcut(e){
+  if(!shortcutGuardActive()) return false;
+  var t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))
+    return false;
+  var k=(e.key||"").toLowerCase();
+  if(e.ctrlKey||e.metaKey){
+    /* Ctrl sozinho é agachar no CS; Ctrl+tecla é comando do navegador
+       (W fechar, T/N aba/janela, R recarregar, S salvar, P imprimir,
+       F buscar, D favorito, L endereço, 1-9 trocar de aba etc.) */
+    return k!=="control"&&k!=="meta";
+  }
+  if(e.altKey){
+    /* Alt+seta volta/avança; Alt sozinho abre o menu do navegador.
+       Alt+Tab e Alt+F4 são do sistema e nem chegam aqui. */
+    return true;
+  }
+  if(/^f([1-9]|1[0-2])$/.test(k)){
+    /* F5 recarrega, F1 ajuda, F3 busca... F11 só seguramos já em tela
+       cheia do jogo, para não prender quem está no F11 do navegador */
+    if(k==="f11") return isFullscreen();
+    return true;
+  }
+  if(k==="backspace"||k==="browserback"||k==="browserforward"||
+     k==="browserrefresh"||k==="contextmenu") return true;
+  if(k==="/"||k==="'") return true; /* busca rápida do Firefox */
+  if((k==="home"||k==="end"||k==="pageup"||k==="pagedown")&&
+     S.state==="playing") return true; /* rolagem da página */
+  return false;
+}
 /* ===== controlador único de mouse (treino, CS offline e CS online) =====
    Contrato: só mover o mouse gira câmera/mira, sem clicar nem segurar;
    WASD/setas só movem o personagem. Para a mira continuar respondendo
@@ -3401,6 +3536,7 @@ function enterPlayingWithCapture(){
   /* entrada/retomada a partir de gesto: captura já, de forma síncrona */
   resetMouseTrack(); captureGateDismissed=false;
   captureGateArmAt=Date.now()+450;
+  syncKeyboardLock(); /* em tela cheia, segura os atalhos do navegador */
   captureMouse();
   updateCaptureGate(true);
 }
@@ -3410,6 +3546,7 @@ function enterPlayingWithoutGesture(){
   resetMouseTrack(); captureGateDismissed=false;
   if(!mouseCaptured()&&lockState!=="failed") lockState="released";
   captureGateArmAt=Date.now()+250;
+  syncKeyboardLock();
   updateCaptureGate(true);
 }
 function exitPointerLock(){
@@ -3915,6 +4052,7 @@ function pauseGame(){
         ?(NET.role==="host"?"<br>🌐 Você é o anfitrião: a partida está pausada para todos."
                           :"<br>🌐 A partida continua para os outros jogadores.")
         :"");
+    if(pauseReason){ $("pauseBanner").innerHTML+="<br>"+pauseReason; pauseReason=""; }
     $("btnResume").textContent="CONTINUAR";
     $("btnShopPause").textContent="VER PLACAR";
     $("btnRestart").textContent=(typeof NET!=="undefined"&&NET.active&&NET.role==="guest")
@@ -3930,6 +4068,7 @@ function pauseGame(){
   $("pauseBanner").className="banner";
   $("pauseBanner").innerHTML="Nível <b>"+S.level+"</b> · "+S.kills+"/"+S.quota+" alvos · "+fmt(S.money)+
     " · melhor combo <b>×"+S.bestCombo+"</b>";
+  if(pauseReason){ $("pauseBanner").innerHTML+="<br>"+pauseReason; pauseReason=""; }
   $("btnResume").textContent="CONTINUAR";
   showOv("pauseOv");
 }
@@ -4161,16 +4300,41 @@ function bindInput(){
      quando ele voltar. Recapturar só acontece em clique (o navegador
      não aceita captura sem gesto do usuário). */
   window.addEventListener("blur", function(){ stopInput(); resetMouseTrack(); });
+  /* se um comando de fechar/recarregar passar mesmo assim no meio da
+     partida, o navegador pede confirmação antes de sair da página */
+  window.addEventListener("beforeunload", function(e){
+    if(S.state==="playing"||S.state==="csbuy"){
+      e.preventDefault();
+      e.returnValue="";
+    }
+  });
   document.addEventListener("mouseleave", resetMouseTrack);
   document.addEventListener("visibilitychange", function(){
     if(document.hidden){ stopInput(); resetMouseTrack(); }
   });
+  var wasFullscreen=false;
   function onFullscreenChange(){
-    /* entrar/sair da tela cheia pode derrubar a captura. Não pedimos
-       captura aqui (sem gesto o navegador recusa): se ela caiu, o
-       botão grande de capturar aparece e o mouse livre segue mirando
-       dentro da janela — sem pausar e sem girar sozinho pela borda */
+    /* Entrou em tela cheia: trava os atalhos do navegador (Keyboard
+       Lock) para o ESC pausar dentro do jogo em vez de fechar a tela.
+       Saiu da tela cheia no meio da partida (ESC segurado, comando do
+       sistema): libera a trava e PAUSA na tela de retomar, em vez de
+       a partida continuar rodando sem o jogador. Não pedimos captura
+       do mouse aqui (sem gesto o navegador recusa): ao retomar pelo
+       botão CONTINUAR, a captura volta no clique, como sempre. */
     resetMouseTrack();
+    var nowFs=isFullscreen();
+    if(nowFs){
+      syncKeyboardLock();
+    } else {
+      unlockKeyboard();
+      updateFullscreenButtons();
+      if(wasFullscreen&&(S.state==="playing"||S.state==="csbuy")){
+        pauseReason="A tela cheia foi fechada, então pausei a partida aqui. "+
+          "Use <b>ENTRAR EM TELA CHEIA</b> e depois <b>CONTINUAR</b> para voltar.";
+        pauseGame();
+      }
+    }
+    wasFullscreen=nowFs;
     if(S.state==="playing"&&finePointer()&&!mouseCaptured()){
       if(lockState!=="failed") lockState="released";
       captureGateArmAt=0; captureGateDismissed=false;
@@ -4185,13 +4349,22 @@ function bindInput(){
     if(mouseCaptured()){
       lockState="captured"; lockErrorName=""; captureGateDismissed=false;
     } else if(S.state==="playing"&&finePointer()&&lockState!=="idle"){
-      /* captura caiu no meio do jogo (ESC, tela cheia, troca de
-         janela): câmera para na hora, nada gira sozinho; o botão
-         grande mostra como clicar para voltar, com a mesma
-         sensibilidade. Menus mudam o estado antes de soltar. */
+      /* captura caiu no meio do jogo (ESC sem trava de teclado, tela
+         cheia fechada, troca de janela): câmera para na hora, nada
+         gira sozinho, e a partida PAUSA na tela de retomar em vez de
+         continuar rodando sem o jogador. Saídas intencionais (pausa,
+         loja, fim de round) mudam o estado/marcam idle antes de
+         soltar, então não caem aqui. Retomar é pelo CONTINUAR, que
+         recaptura o mouse no clique com a mesma sensibilidade. */
+      var wasCaptured=(lockState==="captured");
       stopInput();
       lockState="released"; lockReleasedAt=Date.now();
       captureGateArmAt=0; captureGateDismissed=false;
+      if(wasCaptured){
+        pauseReason="A captura do mouse caiu, então pausei a partida aqui. "+
+          "Clique em <b>CONTINUAR</b> para recapturar o mouse e voltar.";
+        pauseGame();
+      }
     } else if(lockState==="captured"||lockState==="pending"){
       lockState="idle";
     }
@@ -4232,6 +4405,18 @@ function bindInput(){
     if(e.button===2) S.ads=false;
   });
   cv.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  /* durante a partida: nada de menu do botão direito nem botões
+     laterais voltar/avançar do mouse navegando para fora do jogo */
+  document.addEventListener("contextmenu", function(e){
+    if(shortcutGuardActive()) e.preventDefault();
+  });
+  ["mousedown","mouseup","auxclick"].forEach(function(ev){
+    window.addEventListener(ev, function(e){
+      if((e.button===3||e.button===4)&&shortcutGuardActive()){
+        e.preventDefault(); e.stopPropagation();
+      }
+    }, true);
+  });
   cv.addEventListener("wheel", function(e){
     if(S.state!=="playing") return;
     var ownedList=WEAPONS.filter(function(w){ return S.owned[w.id]; });
@@ -4300,7 +4485,14 @@ function bindInput(){
     joy.addEventListener(ev, function(e){ if(e.pointerId===joyId) joyEnd(); });
   });
   window.addEventListener("keydown", function(e){
+    /* comandos do navegador durante a partida (Ctrl+W/T/R/S/P/F/D,
+       Alt+seta, F5 etc.): segura o que a página consegue interceptar
+       e não deixa a tecla virar movimento/ação do jogo */
+    if(isBrowserShortcut(e)){ e.preventDefault(); e.stopPropagation(); return; }
     var k=e.key.toLowerCase(); keys[k]=true; audio();
+    if(S.state==="playing"&&
+       (k==="arrowup"||k==="arrowdown"||k==="arrowleft"||k==="arrowright"))
+      e.preventDefault(); /* setas movem o personagem, sem rolar a página */
     if(k==="tab"){ e.preventDefault();
       if(S.mode==="cs"&&(S.state==="playing"||S.state==="csbuy")) openScoreboard();
       return;
@@ -4331,6 +4523,9 @@ function bindInput(){
       else if(S.state==="shop") closeShop();
     }
     if(k==="p" || k==="escape"){
+      /* com a trava de teclado em tela cheia, o ESC chega aqui e pausa
+         dentro do jogo em vez de fechar a tela cheia */
+      if(k==="escape") e.preventDefault();
       if(S.state==="playing"||S.state==="csbuy") pauseGame();
       else if(S.state==="paused" && $("btnResume").textContent==="CONTINUAR"){
         if(S.mode==="cs"&&CS.pausedFrom==="csbuy"){ S.state="csbuy"; renderShop(); showOv("shopOv"); }
@@ -4350,6 +4545,7 @@ function bindInput(){
     }
   });
   window.addEventListener("keyup", function(e){
+    if(isBrowserShortcut(e)){ e.preventDefault(); e.stopPropagation(); }
     var k=e.key.toLowerCase(); keys[k]=false;
     if(k===" "&&S.mode!=="cs"){ S.firing=false; S.triggerHeld=false; }
     if(k==="e") S.useHeld=false;
@@ -4358,6 +4554,9 @@ function bindInput(){
       else showOv(null);
     }
   });
+  $("btnFullscreenMenu").addEventListener("click", function(){ audio(); toggleFullscreen(); });
+  $("btnFullscreenPause").addEventListener("click", function(){ audio(); toggleFullscreen(); });
+  updateFullscreenButtons();
   $("btnPlay").addEventListener("click", function(){ audio(); S.money=Math.max(S.money,150); startLevel(1); });
   $("btnCSMenu").addEventListener("click", function(){
     audio(); S.state="cssetup"; showOv("csSetupOv");
@@ -4471,6 +4670,9 @@ function animate(){
   try{
     var dt=Math.min(clock.getDelta(),0.05), now=clock.elapsedTime;
     if(S.state!==prevPlayState){
+      /* entrou/saiu da partida: em tela cheia, trava ou libera os
+         atalhos do navegador conforme o estado novo */
+      syncKeyboardLock();
       if(S.state==="playing"&&prevPlayState!=="playing"){
         resetMouseTrack(); captureGateDismissed=false;
         if(Date.now()>captureGateArmAt) captureGateArmAt=Date.now()+450;
