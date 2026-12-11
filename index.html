@@ -841,20 +841,33 @@ function fmt(n){ return "$ " + n.toLocaleString("pt-BR"); }
 function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
 function rand(a,b){ return a + Math.random()*(b-a); }
 
-/* ================= áudio (sintetizado) ================= */
-var AC = null;
+/* ================= áudio (sintetizado) =================
+   Tudo passa por um compressor master: os avisos de round/bomba/acerto
+   podem ser bem mais altos que os tiros sem estourar/clipar quando
+   vários sons tocam juntos. O botão de som (S.sound) manda em tudo. */
+var AC = null, masterOut = null;
 function audio(){
-  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } }
+  if(!AC){
+    try{
+      AC = new (window.AudioContext||window.webkitAudioContext)();
+      var comp=AC.createDynamicsCompressor();
+      comp.threshold.value=-16; comp.knee.value=24; comp.ratio.value=10;
+      comp.attack.value=0.003; comp.release.value=0.18;
+      masterOut=AC.createGain(); masterOut.gain.value=0.95;
+      masterOut.connect(comp); comp.connect(AC.destination);
+    }catch(e){ AC=null; masterOut=null; }
+  }
   if(AC && AC.state==="suspended") AC.resume();
   return AC;
 }
+function audioOut(ac){ return masterOut||ac.destination; }
 function tone(freq, dur, type, vol, slideTo, delay){
   if(!S.sound) return; var ac=audio(); if(!ac) return;
   var t=ac.currentTime+(delay||0), o=ac.createOscillator(), g=ac.createGain();
   o.type=type||"sine"; o.frequency.setValueAtTime(freq,t);
   if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo), t+dur);
   g.gain.setValueAtTime(vol||0.15,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+  o.connect(g); g.connect(audioOut(ac)); o.start(t); o.stop(t+dur+0.02);
 }
 function noiseBurst(dur, vol, freq, q){
   if(!S.sound) return; var ac=audio(); if(!ac) return;
@@ -863,7 +876,7 @@ function noiseBurst(dur, vol, freq, q){
   var src=ac.createBufferSource(); src.buffer=buf;
   var f=ac.createBiquadFilter(); f.type="bandpass"; f.frequency.value=freq; f.Q.value=q||0.7;
   var g=ac.createGain(); g.gain.value=vol;
-  src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+  src.connect(f); f.connect(g); g.connect(audioOut(ac)); src.start();
 }
 function sndShoot(kind){
   if(kind===0){ noiseBurst(0.09,0.5,1800,0.6); tone(160,0.08,"triangle",0.25,60); }
@@ -874,22 +887,103 @@ function sndShoot(kind){
   else if(kind===6){ noiseBurst(0.11,0.62,1050,0.5); tone(105,0.1,"triangle",0.42,42); }
   else { tone(1400,0.14,"sawtooth",0.13,300); noiseBurst(0.05,0.18,3200,2); }
 }
-function sndHit(kill, gold){
-  if(gold){ tone(1320,0.12,"sine",0.2); tone(1760,0.16,"sine",0.2,null,0.07); tone(2340,0.2,"sine",0.16,null,0.14); }
-  else if(kill){ tone(880,0.09,"sine",0.2); tone(1318,0.13,"sine",0.18,null,0.05); }
-  else tone(660,0.05,"sine",0.12);
+/* Acerto no inimigo: "tinido" metálico e agudo de hitmarker, bem acima
+   do tiro para dar para ouvir cada bala que pega. Headshot é mais agudo
+   e dobrado; matar tem confirmação própria (tick + sino subindo).
+   O throttle evita que os vários bagos da escopeta virem um estouro só. */
+var lastHitSndT = -1;
+function sndHit(kill, gold, headshot){
+  if(!S.sound) return; var ac=audio(); if(!ac) return;
+  var now=ac.currentTime;
+  if(!kill && now-lastHitSndT<0.045) return;
+  lastHitSndT=now;
+  if(gold){
+    tone(2637,0.07,"triangle",0.3,2200); noiseBurst(0.03,0.14,5600,4);
+    tone(1568,0.14,"sine",0.3,null,0.05); tone(2093,0.18,"sine",0.3,null,0.13);
+    tone(2637,0.26,"sine",0.26,null,0.21);
+  } else if(kill){
+    tone(headshot?3400:2500,0.06,"triangle",0.34,headshot?2900:2100);
+    noiseBurst(0.03,0.16,5600,4);
+    tone(1046,0.16,"triangle",0.3,null,0.04);
+    tone(1568,0.22,"sine",0.32,null,0.1);
+    tone(2093,0.3,"sine",0.28,null,0.18);
+  } else if(headshot){
+    tone(3300,0.055,"triangle",0.34,2800); tone(4950,0.045,"sine",0.2);
+    noiseBurst(0.03,0.16,6200,4);
+    tone(3600,0.05,"triangle",0.26,3100,0.05);
+  } else {
+    tone(2350,0.055,"triangle",0.32,1950); tone(3520,0.04,"sine",0.18);
+    noiseBurst(0.025,0.14,5200,4);
+  }
 }
 function sndDry(){ tone(1200,0.04,"square",0.06,700); }
 function sndReload(){ tone(300,0.05,"square",0.1,180); tone(420,0.05,"square",0.1,240,0.22); tone(560,0.06,"square",0.12,300,0.45); }
 function sndBuy(){ tone(784,0.1,"triangle",0.2); tone(988,0.1,"triangle",0.2,null,0.08); tone(1318,0.18,"triangle",0.22,null,0.16); }
 function sndDeny(){ tone(220,0.16,"square",0.12,160); }
 function sndLevel(win){
-  if(win){ [523,659,784,1046].forEach(function(f,i){ tone(f,0.22,"triangle",0.22,null,i*0.11); }); }
-  else { [392,330,262].forEach(function(f,i){ tone(f,0.26,"triangle",0.2,null,i*0.15); }); }
+  if(win){ [523,659,784,1046].forEach(function(f,i){ tone(f,0.24,"triangle",0.32,null,i*0.11); }); }
+  else { [392,330,262].forEach(function(f,i){ tone(f,0.28,"triangle",0.3,null,i*0.15); }); }
 }
-function sndTick(){ tone(1050,0.05,"sine",0.12); }
-function sndBeep(fast){ tone(fast?1560:1180,0.07,"square",0.09); }
-function sndPlant(){ tone(660,0.09,"square",0.12); tone(880,0.09,"square",0.12,null,0.12); tone(1320,0.16,"square",0.14,null,0.24); }
+/* Início do round: sinal curto de "valendo" — dois toques subindo e um
+   toque final mais longo e forte. Toca quando o round começa de verdade
+   (saiu da fase de compra), não na abertura da loja. */
+function sndRoundStart(){
+  tone(440,0.13,"triangle",0.34); tone(220,0.13,"triangle",0.2);
+  tone(660,0.13,"triangle",0.36,null,0.15); tone(330,0.13,"triangle",0.2,null,0.15);
+  tone(990,0.42,"triangle",0.42,null,0.3);
+  tone(495,0.42,"triangle",0.24,null,0.3);
+  tone(1980,0.3,"sine",0.16,null,0.3);
+}
+/* Fim do round: sinal forte e longo, inconfundível mesmo morto/espectando
+   ou no meio de tiroteio. Vitória sobe em fanfarra com acorde final;
+   derrota desce em tom menor com grave final. big = fim da partida. */
+function sndRoundEnd(win, big){
+  if(win){
+    [523,659,784,1046].forEach(function(f,i){
+      tone(f,0.3,"triangle",0.42,null,i*0.14);
+      tone(f/2,0.3,"triangle",0.22,null,i*0.14);
+    });
+    [1046,1318,1568].forEach(function(f){ tone(f,big?1.1:0.75,"triangle",0.3,null,0.58); });
+    tone(261,big?1.1:0.75,"triangle",0.34,null,0.58);
+    if(big) [1318,1568,2093].forEach(function(f){ tone(f,0.9,"sine",0.24,null,1.05); });
+  } else {
+    [392,370,330,262].forEach(function(f,i){
+      tone(f,0.32,"triangle",0.42,null,i*0.17);
+      tone(f/2,0.32,"sawtooth",0.13,null,i*0.17);
+    });
+    tone(196,big?1.15:0.85,"triangle",0.42,null,0.72);
+    tone(147,big?1.15:0.85,"triangle",0.34,null,0.72);
+    tone(98,big?1.15:0.85,"sine",0.36,null,0.72);
+  }
+}
+function sndTick(){ tone(1050,0.06,"sine",0.18); }
+/* Bip da bomba plantada: recebe os segundos que faltam; quanto menos
+   tempo, mais agudo, mais alto e (pelo intervalo de quem chama) mais
+   rápido — dá para sentir a explosão chegando sem olhar o relógio. */
+function sndBeep(timer){
+  var left=(typeof timer==="number")?timer:(timer?5:20);
+  var f=left<5?2093:left<10?1760:left<18?1470:1180;
+  var v=left<5?0.34:left<10?0.28:0.22;
+  tone(f,left<5?0.09:0.08,"square",v);
+  tone(f*2,0.05,"sine",v*0.45);
+}
+/* Bomba plantada: alarme urgente de bips rápidos + toque final agudo,
+   igual para os dois times, audível mesmo morto/espectando. */
+function sndPlant(){
+  for(var i=0;i<4;i++){
+    tone(1568,0.11,"square",0.34,null,i*0.17);
+    tone(784,0.11,"square",0.16,null,i*0.17);
+  }
+  tone(2093,0.45,"square",0.36,null,0.72);
+  tone(1046,0.45,"triangle",0.3,null,0.72);
+  tone(196,0.45,"triangle",0.3,147,0.72);
+}
+/* Bomba desarmada: resolução descendente, bem diferente do alarme do
+   plant (o som de fim de round toca logo em seguida). */
+function sndDefuse(){
+  tone(1318,0.14,"triangle",0.34); tone(988,0.14,"triangle",0.34,null,0.13);
+  tone(659,0.4,"triangle",0.38,null,0.26); tone(330,0.4,"triangle",0.24,null,0.26);
+}
 function sndThrow(){ noiseBurst(0.14,0.12,900,0.8); }
 function sndExplosion(big){
   noiseBurst(big?0.9:0.5,0.95,180,0.25); tone(big?48:62,big?0.9:0.55,"triangle",0.8,26);
@@ -2146,7 +2240,7 @@ function beginRound(){
   toast("ROUND <b>"+CS.round+"</b>", CS.side==="attack"?"ATACANDO · "+CS_MAPS[CS.mapId].name:"DEFENDENDO · "+CS_MAPS[CS.mapId].name);
   $("objective").innerHTML=obj;
   $("objective").classList.add("show");
-  tone(523,0.14,"triangle",0.2); tone(784,0.18,"triangle",0.2,null,0.12);
+  sndRoundStart();
   updateCSHUD(); updateHUD();
   if(typeof NET!=="undefined"&&NET.active&&NET.role==="host"){
     netBroadcast({t:"event",kind:"roundStart",round:CS.round});
@@ -2174,7 +2268,7 @@ function endRound(winner,reason){
   if(CS.bomb.state==="planted"&&csTeamSide("us")==="attack"&&!usWin){
     S.money=Math.min(16000,S.money+600);
   }
-  sndLevel(usWin);
+  sndRoundEnd(usWin);
   toast(usWin?"<b>ROUND VENCIDO!</b>":"ROUND PERDIDO",
         reason+" · Placar "+CS.scoreUs+" x "+CS.scoreThem+" · +"+fmt(usReward));
   $("objective").innerHTML=reason+" · <b>"+CS.scoreUs+" x "+CS.scoreThem+"</b>";
@@ -2202,7 +2296,7 @@ function endMatch(){
   S.state="csmatchend";
   exitPointerLock();
   var won=CS.scoreUs>CS.scoreThem;
-  sndLevel(won);
+  sndRoundEnd(won,true);
   $("pauseTitle").textContent=won?"🏆 VITÓRIA!":"DERROTA";
   $("pauseBanner").className="banner"+(won?"":" fail");
   $("pauseBanner").innerHTML="Placar final <b>"+CS.scoreUs+" x "+CS.scoreThem+"</b> no mapa <b>"+
@@ -2519,9 +2613,9 @@ function damageBot(bot,dmg,part,attacker,weaponName){
   if(attacker&&attacker!=="player") bot.lastDamager=attacker;
   else if(attacker==="player") bot.lastDamager="player";
   burst(csWorld(bot.x,part==="head"?1.78:1.2,bot.z),0xd93a2e,part==="head"?16:9,2.4,0.8);
-  if(attacker==="player"){ showHitmark(bot.hp<=0); sndHit(bot.hp<=0,false); }
+  if(attacker==="player"){ showHitmark(bot.hp<=0); sndHit(bot.hp<=0,false,part==="head"); }
   else if(attacker&&attacker.isHuman&&typeof NET!=="undefined"&&NET.active&&NET.role==="host"){
-    netSendTo(attacker.netId,{t:"event",kind:"hitmark",kill:bot.hp<=0});
+    netSendTo(attacker.netId,{t:"event",kind:"hitmark",kill:bot.hp<=0,headshot:part==="head"});
   }
   csRefreshName(bot);
   /* reage ao dano: procura o atirador */
@@ -2563,7 +2657,7 @@ function damagePlayer(dmg,attacker,weaponName,part){
   CS.player.hp-=final;
   CS.lastAttacker=attacker;
   if(attacker&&attacker.isHuman&&typeof NET!=="undefined"&&NET.active&&NET.role==="host")
-    netSendTo(attacker.netId,{t:"event",kind:"hitmark",kill:CS.player.hp<=0});
+    netSendTo(attacker.netId,{t:"event",kind:"hitmark",kill:CS.player.hp<=0,headshot:part==="head"});
   $("damageFlash").style.opacity="0.85";
   setTimeout(function(){ $("damageFlash").style.opacity="0"; },130);
   sndHurt();
@@ -3137,7 +3231,7 @@ function csPlantBomb(carrier,x,z,site){
 function csDefuseBomb(defuser){
   CS.bomb.state="defused"; CS.bomb.channel=0;
   CS.bomb.mesh.visible=false;
-  sndPlant();
+  sndDefuse();
   if(defuser==="player"){
     S.money=Math.min(16000,S.money+300);
     toastSmall("Bomba desarmada · +$ 300");
@@ -3658,8 +3752,8 @@ function updateCS(dt,now){
         CS.bomb.timer-=dt;
         S.timeLeft=Math.max(0,CS.bomb.timer); S.timeTotal=35;
         CS.bomb.beepT-=dt;
-        var interval=CS.bomb.timer<8?0.28:CS.bomb.timer<18?0.55:1.0;
-        if(CS.bomb.beepT<=0){ CS.bomb.beepT=interval; sndBeep(CS.bomb.timer<8); }
+        var interval=CS.bomb.timer<5?0.18:CS.bomb.timer<10?0.34:CS.bomb.timer<18?0.55:1.0;
+        if(CS.bomb.beepT<=0){ CS.bomb.beepT=interval; sndBeep(CS.bomb.timer); }
         if(CS.bomb.light) CS.bomb.light.intensity=Math.floor(now*4)%2?2.4:0.15;
         if(CS.bomb.timer<=0) csExplodeBomb();
       } else {
@@ -5735,7 +5829,7 @@ function netGuestMatchEnd(){
   S.state="csmatchend";
   exitPointerLock();
   var won=CS.scoreUs>CS.scoreThem;
-  sndLevel(won);
+  sndRoundEnd(won,true);
   $("pauseTitle").textContent=won?"🏆 VITÓRIA!":"DERROTA";
   $("pauseBanner").className="banner"+(won?"":" fail");
   $("pauseBanner").innerHTML="Placar final <b>"+CS.scoreUs+" x "+CS.scoreThem+"</b> no mapa <b>"+
@@ -5857,8 +5951,8 @@ function netGuestTick(dt,now){
       CS.bomb.timer=Math.max(0,CS.bomb.timer-dt);
       S.timeLeft=CS.bomb.timer; S.timeTotal=35;
       CS.bomb.beepT-=dt;
-      var interval=CS.bomb.timer<8?0.28:CS.bomb.timer<18?0.55:1.0;
-      if(CS.bomb.beepT<=0){ CS.bomb.beepT=interval; sndBeep(CS.bomb.timer<8); }
+      var interval=CS.bomb.timer<5?0.18:CS.bomb.timer<10?0.34:CS.bomb.timer<18?0.55:1.0;
+      if(CS.bomb.beepT<=0){ CS.bomb.beepT=interval; sndBeep(CS.bomb.timer); }
       if(CS.bomb.light) CS.bomb.light.intensity=Math.floor(now*4)%2?2.4:0.15;
     } else {
       S.timeLeft=Math.max(0,S.timeLeft-dt); S.timeTotal=100;
@@ -6399,7 +6493,7 @@ function netApplyEvent(msg){
       {visualOnly:true});
   }
   else if(msg.kind==="hitmark"){
-    showHitmark(!!msg.kill); sndHit(!!msg.kill,false);
+    showHitmark(!!msg.kill); sndHit(!!msg.kill,false,!!msg.headshot);
   }
   else if(msg.kind==="resync"){
     if(msg.weapon===S.current){
@@ -6414,10 +6508,10 @@ function netApplyEvent(msg){
     updateHUD(); updateCSHUD();
   }
   else if(msg.kind==="roundStart"){
-    tone(523,0.14,"triangle",0.2); tone(784,0.18,"triangle",0.2,null,0.12);
+    sndRoundStart();
   }
   else if(msg.kind==="roundEnd"){
-    sndLevel(msg.winner===NET.myTeam);
+    sndRoundEnd(msg.winner===NET.myTeam);
     var sc=msg.score||{A:0,B:0};
     toast(msg.winner===NET.myTeam?"<b>ROUND VENCIDO!</b>":"ROUND PERDIDO",
       (msg.reason||"")+" · Placar "+(sc[NET.myTeam]||0)+" x "+
