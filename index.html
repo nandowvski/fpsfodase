@@ -353,8 +353,10 @@
   .feedItem .us { color:#38e1ff; } .feedItem .them { color:#ff8a70; } .feedItem .wpn { color:#ffd23f; font-family:"Arial Narrow",sans-serif; letter-spacing:.05em; }
   #minimapWrap { position:absolute; left:10px; top:calc(118px + env(safe-area-inset-top,0px)); display:none; padding:5px; }
   #minimapWrap.show { display:block; }
-  #minimap { display:block; width:142px; height:112px; border-radius:6px; }
-  #minimapWrap.big #minimap { width:min(62vw,420px); height:min(49vw,332px); }
+  #minimap { display:block; width:158px; height:104px; border-radius:6px; }
+  #minimapWrap.big #minimap { width:min(68vw,460px); height:min(45vw,302px); }
+  #zoneLabel { margin-top:4px; text-align:center; font-family:"Arial Narrow",sans-serif; font-size:14px; font-weight:700; letter-spacing:.08em; color:#dff2ff; }
+  #zoneLabel b { color:#ffd23f; }
   #healthBox { display:none; padding:6px 12px 8px; min-width:150px; }
   #healthBox.show { display:block; }
   #healthNums { font-family:"Arial Narrow",sans-serif; font-size:24px; font-weight:700; line-height:1; }
@@ -444,14 +446,14 @@
     .modeCard { min-height:0; }
     .mapGrid { grid-template-columns:1fr; }
     .mapArt { height:76px; }
-    #minimap { width:94px; height:74px; }
+    #minimap { width:112px; height:74px; }
     #minimapWrap { top:calc(104px + env(safe-area-inset-top,0px)); }
     #killFeed { top:calc(104px + env(safe-area-inset-top,0px)); max-width:58vw; }
     .feedItem { font-size:12px; }
     #csScore { top:calc(58px + env(safe-area-inset-top,0px)); padding:3px 10px; }
     #csScore .us, #csScore .them { font-size:20px; }
     #healthBox { min-width:118px; order:0; }
-    #objective { top:calc(186px + env(safe-area-inset-top,0px)); bottom:auto; width:88vw;
+    #objective { top:calc(214px + env(safe-area-inset-top,0px)); bottom:auto; width:88vw;
       font-size:13.5px; white-space:normal; z-index:3; padding:6px 10px; border-radius:9px;
       background:rgba(6,14,26,.62); }
     #joy { z-index:3; width:100px; height:100px; left:10px;
@@ -504,7 +506,7 @@
     <span class="mid" id="scoreMid">ROUND 1<br>primeiro a 7</span>
     <span><span class="them num" id="scoreThem">0</span> INIMIGOS</span>
   </div>
-  <div class="plate" id="minimapWrap"><canvas id="minimap" width="284" height="224" aria-label="Minimapa"></canvas></div>
+  <div class="plate" id="minimapWrap"><canvas id="minimap" width="316" height="208" aria-label="Minimapa"></canvas><div id="zoneLabel">BASE</div></div>
   <div id="killFeed" aria-live="polite"></div>
   <div id="combo"></div>
   <div id="toast"><div class="big" id="toastBig"></div><div class="small" id="toastSmall"></div></div>
@@ -607,15 +609,15 @@
     <div class="mapGrid" id="mapGrid">
       <button type="button" class="mapCard sel" data-map="favela">
         <div class="mapArt favela"><i style="left:8%;height:52px;background:#e85d75"></i><i style="left:24%;height:70px;background:#f2b134"></i><i style="left:42%;height:44px;background:#38b6a5"></i><i style="left:60%;height:78px;background:#4f83cc"></i><i style="left:79%;height:56px;background:#e07a3f"></i></div>
-        <div class="mapBody"><div class="mapName">Morro do Rio</div><div class="mapDesc">Favela carioca: becos estreitos, casas coloridas, lajes e caixas d'água. Bomb A na quadra, B no mercadinho.</div></div>
+        <div class="mapBody"><div class="mapName">Morro do Rio</div><div class="mapDesc">Favela carioca: becos estreitos, casas coloridas, lajes e caixas d'água. Mapa grande: Bomb A na quadra, B no mercadinho, meio pelos becos e rotas laterais longas.</div></div>
       </button>
       <button type="button" class="mapCard" data-map="vietna">
         <div class="mapArt vietna"><i style="left:10%;height:62px"></i><i style="left:30%;height:84px"></i><i style="left:52%;height:58px"></i><i style="left:72%;height:92px"></i><i style="left:88%;height:66px"></i></div>
-        <div class="mapBody"><div class="mapName">Base no Vietnã</div><div class="mapDesc">Concentração de guerra na selva: bunkers, sacos de areia, torres e barracas. Bomb A no bunker, B no depósito.</div></div>
+        <div class="mapBody"><div class="mapName">Base no Vietnã</div><div class="mapDesc">Concentração de guerra na selva: bunkers, sacos de areia, torres e barracas. Mapa grande: Bomb A no bunker, B no depósito, meio pela estrada e rotas pela selva.</div></div>
       </button>
       <button type="button" class="mapCard" data-map="estadio">
         <div class="mapArt estadio"><i></i></div>
-        <div class="mapBody"><div class="mapName">Estádio Europeu</div><div class="mapDesc">Gramado, arquibancadas, refletores e túnel dos vestiários. Bomb A numa área, B na outra.</div></div>
+        <div class="mapBody"><div class="mapName">Estádio Europeu</div><div class="mapDesc">Gramado, arquibancadas, refletores e túnel dos vestiários. Mapa grande: Bomb A numa área, B na outra, meio pelo círculo central e rotas pelas laterais.</div></div>
       </button>
     </div>
     <div class="setupLabel">DIFICULDADE DOS BOTS</div>
@@ -1293,12 +1295,39 @@ function updateTracers(dt){
 var CS_ORIGIN = { x:300, z:0 };
 var CS_MAPS = {
   favela:  { name:"Morro do Rio", siteA:"Quadra", siteB:"Mercadinho",
-             sky:0x87b8d8, fog:0x9fc4dc, fogNear:55, fogFar:150, sun:0xfff0d8, hemi:1.25 },
+             sky:0x87b8d8, fog:0x9fc4dc, fogNear:72, fogFar:215, sun:0xfff0d8, hemi:1.25 },
   vietna:  { name:"Base no Vietnã", siteA:"Bunker", siteB:"Depósito",
-             sky:0x8fae94, fog:0x7d9a80, fogNear:34, fogFar:115, sun:0xe8f0d0, hemi:1.05 },
+             sky:0x8fae94, fog:0x7d9a80, fogNear:46, fogFar:165, sun:0xe8f0d0, hemi:1.05 },
   estadio: { name:"Estádio Europeu", siteA:"Área Norte", siteB:"Área Sul",
-             sky:0x5f83b8, fog:0x7d9cc4, fogNear:60, fogFar:170, sun:0xffffff, hemi:1.2 }
+             sky:0x5f83b8, fog:0x7d9cc4, fogNear:78, fogFar:235, sun:0xffffff, hemi:1.2 }
 };
+/* Layout tático (igual nos três temas, só muda a roupa):
+   mapa de 112 x 72. Base dos bandidos (ataque) no oeste, base dos
+   policiais (defesa) no leste, entre os bombs. Bomb A no nordeste,
+   Bomb B no sudeste, bem separados. O MEIO é o corredor central com
+   praça: sair da base por ele encontra o inimigo de cara. As rotas
+   laterais (norte p/ A, sul p/ B) são longas e mais seguras, com
+   conectores para o meio. Cada bomb é um pátio espaçoso com várias
+   coberturas e duas entradas (pela rota lateral e pela base da defesa). */
+var CS_BOUNDS = { x:55.4, z:35.4 };
+var CS_SITES = { A:{x:42,z:-23}, B:{x:42,z:23} };
+var CS_SITE_RADIUS = 7; /* raio da área de plant em cada bomb */
+/* esconderijos pós-plant dentro do bomb (deslocamento do centro do
+   site + direção para onde olhar: entradas oeste e sul no A) */
+var CS_SITE_HOLDS = [
+  { dx:-7.5, dz:-3, fx:-1,   fz:0   },
+  { dx:-2,   dz:7,  fx:-0.4, fz:1   },
+  { dx:7,    dz:4,  fx:0,    fz:1   },
+  { dx:3,    dz:-7, fx:-1,   fz:0.2 },
+  { dx:9,    dz:-4, fx:-0.7, fz:0.7 },
+  { dx:-5,   dz:-8, fx:-1,   fz:0   }
+];
+var CS_RETAKE_OFFSETS = [[-4.5,0],[4.5,0],[0,4.5],[0,-4.5],[-3.5,3.5]];
+function csSiteHold(letter,i){
+  var s=CS_SITES[letter], h=CS_SITE_HOLDS[i%CS_SITE_HOLDS.length];
+  var mir=letter==="B"?-1:1; /* B é o espelho do A no eixo z */
+  return { x:s.x+h.dx, z:s.z+h.dz*mir, face:Math.atan2(h.fx,h.fz*mir) };
+}
 var CS_DIFF = {
   easy:   { label:"Fácil",   react:0.62, acc:0.30, dmg:0.72, burst:3, speed:3.9, hear:13 },
   normal: { label:"Normal",  react:0.42, acc:0.45, dmg:0.92, burst:4, speed:4.4, hear:17 },
@@ -1315,7 +1344,7 @@ var CS = {
   player:{ hp:100, armor:0, helmet:false, alive:true, kills:0, deaths:0, assists:0,
            primary:null, kit:false, lossStreak:0, spectate:null,
            utility:{ he:0, flash:0, smoke:0, molotov:0 }, selectedUtil:"he" },
-  grenades:[], smokes:[], fires:[], strategySite:"A", roundOver:false,
+  grenades:[], smokes:[], fires:[], strategySite:"A", enemyStrategySite:"B", roundOver:false,
   endTimer:0, endReason:"", savedAim:null, buyOpen:false,
   spotted:{}, minimapT:0, shake:0, flashT:0, lastAttacker:null
 };
@@ -1404,25 +1433,50 @@ function csSiteMarker(letter,x,z,color){
     g.textAlign="center"; g.textBaseline="middle"; g.fillText(letter,128,136);
   });
   tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
-  var m=new THREE.Mesh(new THREE.PlaneGeometry(7.5,7.5),
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(15,15),
     new THREE.MeshBasicMaterial({ map:tex, transparent:true, depthWrite:false }));
   m.rotation.x=-Math.PI/2; m.position.copy(csWorld(x,0.06,z));
   CS.group.add(m);
-  csSign("BOMB "+letter, CS_MAPS[CS.mapId]["site"+letter], x, 3.4, z+(letter==="A"?5.2:-5.2),
-         5.2, letter==="A"?0:Math.PI, "#101820", letter==="A"?"#ffd23f":"#38e1ff");
+  /* placa grande no muro do fundo do bomb, visível das duas entradas */
+  csSign("BOMB "+letter, CS_MAPS[CS.mapId]["site"+letter], x+13.2, 3.6, z,
+         7.5, -Math.PI/2, "#101820", letter==="A"?"#ffd23f":"#38e1ff");
 }
 
+/* prédios/estruturas que desenham as rotas: fileiras norte e sul
+   (becos laterais por fora, meio por dentro), praça central e as
+   "portas" que estreitam o meio perto de cada base */
 var CS_BLOCKS = [
-  [-20,-11,14,7],[-2,-11,14,7],[13,-11,12,6],
-  [-20, 11,14,7],[-2, 11,14,7],[13, 11,12,6],
-  [-18,-4.1,8,2.8],[-18,4.1,8,2.8],[2,0,10,5],[18,-4.1,8,2.8],[18,4.1,8,2.8]
+  [-40,-15,20,14],[-12,-15,24,14],[16,-15,20,14],
+  [-40, 15,20,14],[-12, 15,24,14],[16, 15,20,14],
+  [0,0,12,7],
+  [-34,-6,10,4],[-34,6,10,4],[34,-6,10,4],[34,6,10,4]
 ];
+/* caixas/sacos de areia: cobertura no meio, nas rotas, nas bases e
+   vários esconderijos dentro de cada bomb */
 var CS_COVER = [
-  [-24,-22.3,1.6],[-8,-22.3,1.4],[9,-22.3,1.4],[20,-14,1.7],[28,-22.3,1.5],
-  [-24, 22.3,1.6],[-8, 22.3,1.4],[9, 22.3,1.4],[20, 14,1.7],[28, 22.3,1.5],
-  [-25,-7.6,1.5],[-8,7.6,1.5],[10,-7.6,1.5],[25,7.6,1.5],[-25,7.6,1.3],[25,-7.6,1.3],
-  [-31.5,-3.4,1.8],[31.5,3.4,1.8],[0,-22.3,1.6],[0,22.3,1.6],
-  [-14,-16.2,1.35],[14,16.2,1.35],[14,-16.2,1.35],[-14,16.2,1.35]
+  /* meio: praça e portas */
+  [-26,0,1.5],[26,0,1.5],[-18,4.6,1.7],[-18,-4.6,1.7],[18,4.6,1.7],[18,-4.6,1.7],
+  [-10.5,0,1.5],[10.5,0,1.5],
+  /* rotas laterais e conectores */
+  [-34,-25.6,1.6],[-16,-32.4,1.6],[2,-25.6,1.5],[18,-32.4,1.6],
+  [-34, 25.6,1.6],[-16, 32.4,1.6],[2, 25.6,1.5],[18, 32.4,1.6],
+  [-27,-15,1.4],[3,-15,1.4],[-27,15,1.4],[3,15,1.4],
+  /* bases */
+  [-46,5,1.6],[-46,-5,1.6],[-53,0,1.4],[46,5,1.6],[46,-5,1.6],[53,0,1.4],
+  /* bomb A */
+  [33,-16,1.8],[33,-30,1.6],[42,-14.5,1.7],[50,-16,1.8],
+  [50,-30,1.7],[36.5,-23,1.5],[47.5,-23,1.5],[42,-31.5,1.6],
+  /* bomb B */
+  [33,16,1.8],[33,30,1.6],[42,14.5,1.7],[50,16,1.8],
+  [50,30,1.7],[36.5,23,1.5],[47.5,23,1.5],[42,31.5,1.6]
+];
+/* muros baixos (dá para atirar por cima em pé, esconde agachado):
+   cantos de espera nos bombs e bordas da praça do meio */
+var CS_LOWWALLS = [
+  [38,-18.5,6,0.9],[46,-27.5,6,0.9],[52.5,-23,0.9,7],[31,-23,0.9,6],
+  [38, 18.5,6,0.9],[46, 27.5,6,0.9],[52.5, 23,0.9,7],[31, 23,0.9,6],
+  [-14,7.4,7,0.9],[-14,-7.4,7,0.9],[14,7.4,7,0.9],[14,-7.4,7,0.9],
+  [-20,-29,0.9,6],[-20,29,0.9,6]
 ];
 function csGroundTexture(){
   if(CS.mapId==="favela") return canvasTexture(512,512,function(g,w,h){
@@ -1534,8 +1588,8 @@ function csBuildCover(c){
   var x=c[0],z=c[1],s=c[2];
   if(CS.mapId==="vietna"){
     var bag=mat(0x8a7a55,0.95,0);
-    for(var row=0;row<3;row++) for(var i=0;i<3;i++)
-      csSphere(x-s/2+0.3+i*(s/2.4),0.28+row*0.34,z+(row%2?0.12:-0.12),0.34,bag,{sy:0.62,cast:true});
+    for(var row=0;row<2;row++) for(var i=0;i<3;i++)
+      csSphere(x-s/2+0.3+i*(s/2.4),0.3+row*0.42,z+(row%2?0.12:-0.12),0.38,bag,{sy:0.62,cast:true});
     addCSCollider(x,z,s+0.3,0.95,1.15);
     var hitBox=csBox(x,0.55,z,s+0.3,1.1,0.95,mat(0x8a7a55,0.95,0),{});
     hitBox.visible=false; CS.hit.push(hitBox);
@@ -1550,6 +1604,32 @@ function csBuildCover(c){
     csBox(x,0.5,z-s/2-0.04,s*0.8,0.16,0.06,mat(0x543d26,0.9,0),{});
   }
   return crate;
+}
+function csLowWall(wl){
+  var x=wl[0],z=wl[1],w=wl[2],d=wl[3],h=1.15;
+  if(CS.mapId==="vietna"){
+    /* fileira de sacos de areia ao longo do muro */
+    var bag=mat(0x8a7a55,0.95,0), alongX=w>d, len=Math.max(w,d);
+    var n=Math.max(2,Math.round(len/0.95));
+    for(var row=0;row<2;row++) for(var i=0;i<n;i++){
+      var t=-len/2+(i+0.5)*(len/n);
+      csSphere(x+(alongX?t:0),0.3+row*0.42,z+(alongX?0:t),0.42,bag,{sy:0.62,cast:true});
+    }
+    addCSCollider(x,z,w,d,h);
+    var hitBox=csBox(x,h/2,z,w,h,d,bag,{});
+    hitBox.visible=false; CS.hit.push(hitBox);
+    return;
+  }
+  var m=CS.mapId==="favela"?mat(0xa06a4a,0.92,0):mat(0x2456a8,0.7,0.15);
+  csBox(x,h/2,z,w,h,d,m,{collider:true,hit:true,cast:true});
+  csBox(x,h+0.05,z,w+0.12,0.1,d+0.12,
+    mat(CS.mapId==="favela"?0x7a4a34:0xe8edf4,0.8,0.05),{});
+  if(CS.mapId==="estadio"){
+    var alongX2=w>d;
+    csSign(alongX2?"MIRA+":"NORTE","",x,0.58,z+(alongX2?d/2+0.06:0),
+      Math.min(Math.max(w,d)-0.4,5),alongX2?0:Math.PI/2,
+      alongX2?"#123a7a":"#b81f2d","#ffffff");
+  }
 }
 function csTree(x,z,scale,palm){
   scale=scale||1;
@@ -1574,56 +1654,59 @@ function csBackdrop(){
   if(CS.mapId==="favela"){
     /* morro com casas empilhadas ao fundo + Cristo no horizonte */
     var hill=mat(0x3d7a52,0.95,0);
-    csBox(0,3,-44,110,7,22,hill,{rx:0.28});
-    csBox(0,3,44,110,7,22,hill,{rx:-0.28});
+    csBox(0,3,-54,170,7,26,hill,{rx:0.28});
+    csBox(0,3,54,170,7,26,hill,{rx:-0.28});
+    csBox(-72,3,0,26,7,110,hill,{rz:-0.28});
+    csBox(72,3,0,26,7,110,hill,{rz:0.28});
     var colors=[0xe85d75,0xf2b134,0x38b6a5,0x4f83cc,0xe07a3f,0xf2ead8,0x9b6dd6];
-    for(i=0;i<56;i++){
+    for(i=0;i<64;i++){
       var side=i%2?1:-1;
-      x=rand(-52,52); z=side*rand(32,48);
-      var hh=rand(2.6,5.5), yy=Math.max(1.4,(Math.abs(z)-30)*0.34)+hh/2;
+      x=rand(-72,72); z=side*rand(43,60);
+      var hh=rand(2.6,5.5), yy=Math.max(1.4,(Math.abs(z)-40)*0.34)+hh/2;
       csBox(x,yy,z,rand(3,5),hh,3.4,mat(colors[i%colors.length],0.9,0),{});
       csBox(x,yy+hh/2+0.08,z,rand(3.2,5.2),0.16,3.8,mat(0x8a4a34,0.9,0),{});
     }
-    var peak=csCone(58,11,-58,17,22,mat(0x4a7a58,0.95,0),{seg:20});
+    var peak=csCone(84,12,-78,19,24,mat(0x4a7a58,0.95,0),{seg:20});
     var statue=mat(0xf4f6f2,0.7,0);
-    csBox(58,24.5,-58,0.9,5.5,0.9,statue,{});
-    csBox(58,26.2,-58,6.4,0.8,0.8,statue,{});
-    csSphere(58,27.7,-58,0.62,statue,{});
-    for(i=0;i<12;i++) csTree(rand(-46,46),(i%2?1:-1)*rand(30,36),rand(0.8,1.3),true);
-    /* postes, fios e varais sobre os becos */
+    csBox(84,26.5,-78,0.9,5.5,0.9,statue,{});
+    csBox(84,28.2,-78,6.4,0.8,0.8,statue,{});
+    csSphere(84,29.7,-78,0.62,statue,{});
+    for(i=0;i<14;i++) csTree(rand(-62,62),(i%2?1:-1)*rand(40,46),rand(0.8,1.3),true);
+    /* postes, fios e varais sobre as rotas laterais */
     var poleM=mat(0x4c3a28,0.9,0);
-    [[-24,-15],[-6,-15],[10,-15],[-24,15],[-6,15],[10,15]].forEach(function(p){
+    [[-36,-24.5],[-12,-24.5],[12,-24.5],[-36,24.5],[-12,24.5],[12,24.5]].forEach(function(p){
       csCyl(p[0],2.6,p[1],0.09,5.2,poleM,{cast:true});
       csBox(p[0],5.0,p[1],1.5,0.1,0.1,poleM,{});
     });
     var wireM=new THREE.LineBasicMaterial({ color:0x1c222c, transparent:true, opacity:0.75 });
-    [[-24,-15,-6,-15],[-6,-15,10,-15],[-24,15,-6,15],[-6,15,10,15]].forEach(function(wd){
+    [[-36,-24.5,-12,-24.5],[-12,-24.5,12,-24.5],[-36,24.5,-12,24.5],[-12,24.5,12,24.5]].forEach(function(wd){
       var pts=[];
       for(var k=0;k<=16;k++){ var t=k/16;
         pts.push(csWorld(wd[0]+(wd[2]-wd[0])*t, 5.0-Math.sin(t*Math.PI)*0.55, wd[1]+(wd[3]-wd[1])*t)); }
       CS.group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireM));
     });
     var cloth=[0xe85d75,0x38b6a5,0xf2b134,0xffffff,0x4f83cc];
-    [[-15,-19],[3,-19],[-15,19],[3,19]].forEach(function(p,idx){
+    [[-24,-33.5],[0,-33.5],[-24,33.5],[0,33.5]].forEach(function(p,idx){
       for(var c=0;c<5;c++)
         csBox(p[0]+c*0.85,2.7,p[1],0.68,0.9,0.04,mat(cloth[(idx+c)%cloth.length],0.9,0),{});
     });
-    csSign("MORRO DO RIO","bem-vindo",-31,4.6,-24.6,8,0.5,"#0d5c46","#ffe97a");
-    csSign("MERCADINHO","",24,3.1,22.5,6,Math.PI,"#b81f2d","#ffffff");
-    csSign("QUADRA","",24,3.1,-22.5,5,0,"#123a7a","#ffffff");
+    csSign("MORRO DO RIO","bem-vindo",-55.3,4.4,0,9,Math.PI/2,"#0d5c46","#ffe97a");
+    csSign("MEIO","beco central",-6.25,2.3,0,5,-Math.PI/2,"#123a7a","#ffffff"); csSign("MEIO","beco central",6.25,2.3,0,5,Math.PI/2,"#123a7a","#ffffff");
+    csSign("ROTA A","quadra →",-27,3.6,-33.8,6,0,"#b81f2d","#ffffff");
+    csSign("ROTA B","mercadinho →",-27,3.6,33.8,6,Math.PI,"#0d5c46","#ffffff");
   } else if(CS.mapId==="vietna"){
-    for(i=0;i<44;i++){
-      var ang=rand(0,Math.PI*2), rad=rand(40,66);
+    for(i=0;i<52;i++){
+      var ang=rand(0,Math.PI*2), rad=rand(58,92);
       x=Math.cos(ang)*rad; z=Math.sin(ang)*rad*0.72;
-      if(Math.abs(x)<38&&Math.abs(z)<30) continue;
+      if(Math.abs(x)<64&&Math.abs(z)<45) continue;
       csTree(x,z,rand(1.1,1.9),Math.random()<0.45);
     }
-    for(i=0;i<16;i++){
-      x=rand(-33,33); z=(i%2?1:-1)*rand(23.5,25);
+    for(i=0;i<18;i++){
+      x=rand(-52,52); z=(i%2?1:-1)*rand(38.5,40);
       for(var b=0;b<5;b++) csCyl(x+rand(-0.5,0.5),1.8,z+rand(-0.4,0.4),0.07,3.6,mat(0x7a9a4e,0.9,0),{});
     }
-    /* torres de vigia */
-    [[-31,-23],[31,-23],[-31,23],[31,23]].forEach(function(p){
+    /* torres de vigia nos cantos, fora do perímetro */
+    [[-60,-41],[60,-41],[-60,41],[60,41]].forEach(function(p){
       var wood=mat(0x5c4630,0.95,0);
       [[-0.8,-0.8],[0.8,-0.8],[-0.8,0.8],[0.8,0.8]].forEach(function(o){
         csCyl(p[0]+o[0],2.6,p[1]+o[1],0.11,5.2,wood,{cast:true});
@@ -1632,8 +1715,9 @@ function csBackdrop(){
       csCone(p[0],6.7,p[1],2.1,1.3,mat(0x3c4630,0.95,0),{seg:4});
       csBox(p[0],5.55,p[1]+(p[1]<0?1.28:-1.28),1.7,0.55,0.08,mat(0x141c14,0.6,0,0xffca7a,0.4),{});
     });
-    /* helicóptero pousado perto do spawn atacante */
-    var heli=new THREE.Group(); heli.position.copy(csWorld(-28,0,-13)); heli.rotation.y=0.5; CS.group.add(heli);
+    /* helicóptero pousado na rota norte, perto da base dos bandidos:
+       vira cobertura de verdade na entrada da rota do A */
+    var heli=new THREE.Group(); heli.position.copy(csWorld(-46,0,-29)); heli.rotation.y=0.5; CS.group.add(heli);
     var hm=mat(0x46543a,0.6,0.4);
     var body=new THREE.Mesh(new THREE.SphereGeometry(1.55,18,14),hm);
     body.scale.set(1.7,0.95,0.95); body.position.y=1.55; body.castShadow=true; heli.add(body);
@@ -1650,10 +1734,11 @@ function csBackdrop(){
       var skid=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,3.6,8),mat(0x2c3328,0.6,0.4));
       skid.rotation.z=Math.PI/2; skid.position.set(0.2,0.28,o); heli.add(skid);
     });
-    addCSCollider(-28,-13,5.5,3.4,3.2);
-    csSign("BASE AVANÇADA","setor norte",-31,3.6,-24.6,8,0.5,"#2e3a26","#e8e4c8");
-    csSign("DEPÓSITO","munição",24,3.1,22.5,6,Math.PI,"#3c4630","#ffe97a");
-    csSign("BUNKER","",24,3.1,-22.5,5,0,"#3c4630","#ffffff");
+    addCSCollider(-46,-29,5.5,3.4,3.2);
+    csSign("BASE AVANÇADA","setor norte",-55.3,4.2,0,9,Math.PI/2,"#2e3a26","#e8e4c8");
+    csSign("MEIO","estrada central",-6.25,2.3,0,5,-Math.PI/2,"#2e3a26","#ffe97a"); csSign("MEIO","estrada central",6.25,2.3,0,5,Math.PI/2,"#2e3a26","#ffe97a");
+    csSign("ROTA A","bunker →",-27,3.6,-33.8,6,0,"#3c4630","#ffffff");
+    csSign("ROTA B","depósito →",-27,3.6,33.8,6,Math.PI,"#3c4630","#ffe97a");
   } else {
     /* arquibancadas em degraus ao redor do gramado */
     var seatTex=canvasTexture(512,128,function(g,w,h){
@@ -1664,67 +1749,73 @@ function csBackdrop(){
         g.fillRect(c*8+1,r*16+3,6,10);
       }
     });
-    seatTex.repeat.set(6,1);
+    seatTex.repeat.set(8,1);
     var seatM=new THREE.MeshStandardMaterial({ map:seatTex, roughness:0.85 });
     for(var tier=0;tier<6;tier++){
-      var y=1.1+tier*1.25, off=30.5+tier*2.1;
-      csBox(0,y,-off,86,1.3,2.3,seatM,{});
-      csBox(0,y,off,86,1.3,2.3,seatM,{});
-      csBox(-off-7,y,0,2.3,1.3,64,seatM,{});
-      csBox(off+7,y,0,2.3,1.3,64,seatM,{});
+      var y=1.1+tier*1.25, off=42+tier*2.2;
+      csBox(0,y,-off,152,1.3,2.4,seatM,{});
+      csBox(0,y,off,152,1.3,2.4,seatM,{});
+      csBox(-off-20,y,0,2.4,1.3,92,seatM,{});
+      csBox(off+20,y,0,2.4,1.3,92,seatM,{});
     }
-    csBox(0,9.6,-43,92,1.1,3,mat(0x1d3a66,0.7,0.3),{});
-    csBox(0,9.6,43,92,1.1,3,mat(0x1d3a66,0.7,0.3),{});
-    for(i=-4;i<=4;i++){
-      csBox(i*10,10.6,-40,0.35,0.35,9,mat(0x9fb4c8,0.4,0.8),{rx:0.32});
-      csBox(i*10,10.6,40,0.35,0.35,9,mat(0x9fb4c8,0.4,0.8),{rx:-0.32});
+    csBox(0,9.6,-56,158,1.1,3,mat(0x1d3a66,0.7,0.3),{});
+    csBox(0,9.6,56,158,1.1,3,mat(0x1d3a66,0.7,0.3),{});
+    for(i=-5;i<=5;i++){
+      csBox(i*13,10.6,-53,0.35,0.35,9,mat(0x9fb4c8,0.4,0.8),{rx:0.32});
+      csBox(i*13,10.6,53,0.35,0.35,9,mat(0x9fb4c8,0.4,0.8),{rx:-0.32});
     }
-    csSign("ESTÁDIO EUROPEU","final da copa",0,8.1,-41.4,20,0,"#123a7a","#ffffff");
-    csSign("VAMOS!","",-18,6.4,41.4,11,Math.PI,"#b81f2d","#ffffff");
-    csSign("MIRA+","",18,6.4,41.4,11,Math.PI,"#0d7a55","#ffffff");
+    csSign("ESTÁDIO EUROPEU","final da copa",0,8.1,-54.4,24,0,"#123a7a","#ffffff");
+    csSign("VAMOS!","",-24,6.4,54.4,13,Math.PI,"#b81f2d","#ffffff");
+    csSign("MIRA+","",24,6.4,54.4,13,Math.PI,"#0d7a55","#ffffff");
     /* refletores */
-    [[-36,-29],[36,-29],[-36,29],[36,29]].forEach(function(p){
+    [[-60,-41],[60,-41],[-60,41],[60,41]].forEach(function(p){
       csCyl(p[0],6.5,p[1],0.22,13,mat(0x6c7c8e,0.45,0.8),{cast:true});
       var head=csBox(p[0],13.4,p[1],3.4,1.7,0.35,mat(0x2c3846,0.5,0.6),{ry:Math.atan2(-p[0],-p[1])});
       for(var lx=-1;lx<=1;lx++) for(var ly=0;ly<2;ly++)
         csBox(p[0]+lx*1.05,13.05+ly*0.7,p[1]+(p[1]<0?0.22:-0.22),0.72,0.5,0.08,
           mat(0xffffff,0.3,0,0xffffff,2.4),{});
-      var pl=new THREE.PointLight(0xdceaff,0.55,55);
+      var pl=new THREE.PointLight(0xdceaff,0.55,70);
       pl.position.copy(csWorld(p[0],13,p[1])); CS.group.add(pl);
     });
-    /* linhas do gramado, círculo central e gols nos bombs */
+    /* linhas do gramado: meio, círculo da praça e áreas dos bombs */
     var lineM=mat(0xffffff,0.8,0);
-    csBox(0,0.04,0,0.28,0.03,50,lineM,{receive:true});
-    var circle=new THREE.Mesh(new THREE.TorusGeometry(5.2,0.11,6,44),lineM);
+    csBox(0,0.04,0,0.28,0.03,72,lineM,{receive:true});
+    var circle=new THREE.Mesh(new THREE.TorusGeometry(8.6,0.11,6,48),lineM);
     circle.rotation.x=Math.PI/2; circle.position.copy(csWorld(0,0.05,0)); CS.group.add(circle);
     [-1,1].forEach(function(s){
-      csBox(s*24,0.04,-19,15,0.03,0.28,lineM,{});
-      csBox(s*24,0.04,19,15,0.03,0.28,lineM,{});
+      csBox(42,0.04,s*23-10,24,0.03,0.28,lineM,{});
+      csBox(42,0.04,s*23+10,24,0.03,0.28,lineM,{});
+      csBox(30,0.04,s*23,0.28,0.03,20,lineM,{});
     });
-    [[24,-19],[24,19]].forEach(function(p){
+    [[54.6,-23],[54.6,23]].forEach(function(p){
       var postM=mat(0xffffff,0.4,0.5);
-      csCyl(p[0]+2.6,1.25,p[1]-2.4,0.09,2.5,postM,{cast:true});
-      csCyl(p[0]+2.6,1.25,p[1]+2.4,0.09,2.5,postM,{cast:true});
-      var bar=csCyl(p[0]+2.6,2.5,p[1],0.09,4.9,postM,{});
+      csCyl(p[0],1.25,p[1]-2.4,0.09,2.5,postM,{cast:true});
+      csCyl(p[0],1.25,p[1]+2.4,0.09,2.5,postM,{cast:true});
+      var bar=csCyl(p[0],2.5,p[1],0.09,4.9,postM,{});
       bar.rotation.x=Math.PI/2;
       var net=new THREE.Mesh(new THREE.PlaneGeometry(4.8,2.4),
         new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0.22, side:THREE.DoubleSide }));
-      net.rotation.y=Math.PI/2; net.position.copy(csWorld(p[0]+3.5,1.25,p[1])); CS.group.add(net);
+      net.rotation.y=Math.PI/2; net.position.copy(csWorld(p[0]+0.9,1.25,p[1])); CS.group.add(net);
     });
-    csSign("VESTIÁRIOS","túnel",-33.6,3.4,0,7,Math.PI/2,"#1d3a66","#ffffff");
+    csSign("VESTIÁRIOS","túnel",-55.3,3.6,0,8,Math.PI/2,"#1d3a66","#ffffff");
+    csSign("MEIO","círculo central",-6.25,2.3,0,5,-Math.PI/2,"#123a7a","#ffffff"); csSign("MEIO","círculo central",6.25,2.3,0,5,Math.PI/2,"#123a7a","#ffffff");
+    csSign("ROTA A","área norte →",-27,3.6,-33.8,6,0,"#b81f2d","#ffffff");
+    csSign("ROTA B","área sul →",-27,3.6,33.8,6,Math.PI,"#0d7a55","#ffffff");
   }
 }
 function csBuildGraph(){
+  /* grade de navegação sobre o mapa inteiro: nós a cada 4 unidades
+     fora dos obstáculos, ligados aos vizinhos com caminho livre.
+     Nós extras nos pontos táticos (bases, bombs, meio, entradas). */
   CS.nodes=[];
-  function addNode(x,z){ CS.nodes.push({x:x,z:z,edges:[]}); }
-  [-19,-5,5,19].forEach(function(z){
-    [-28,-22,-16,-11,-5,1,7,12,17,22,28].forEach(function(x){ addNode(x,z); });
-  });
-  [-28,-23,-11,-5,9,12,24,28].forEach(function(x){ addNode(x,0); });
-  [[-11,-11],[6,-11],[22,-11],[-11,11],[6,11],[22,11],
-   [-30,-19],[-30,-12],[-30,-5],[-30,5],[-30,12],[-30,19],
-   [30,-19],[30,-12],[30,-5],[30,5],[30,12],[30,19],
-   [28,-16],[28,16],[-28,-16],[-28,16]].forEach(function(n){ addNode(n[0],n[1]); });
+  function insideCollider(x,z,pad){
+    for(var i=0;i<CS.colliders.length;i++){
+      var c=CS.colliders[i];
+      if(c.h<0.9) continue;
+      if(x>c.minX-pad&&x<c.maxX+pad&&z>c.minZ-pad&&z<c.maxZ+pad) return true;
+    }
+    return false;
+  }
   function segBlocked(x1,z1,x2,z2,pad){
     var dist=Math.hypot(x2-x1,z2-z1);
     for(var i=0;i<CS.colliders.length;i++){
@@ -1732,8 +1823,8 @@ function csBuildGraph(){
       if(c.h<0.9) continue;
       var minX=c.minX-pad,maxX=c.maxX+pad,minZ=c.minZ-pad,maxZ=c.maxZ+pad;
       var steps=Math.max(2,Math.ceil(dist/0.35));
-      for(var s=0;s<=steps;s++){
-        var t=s/steps;
+      for(var s2=0;s2<=steps;s2++){
+        var t=s2/steps;
         if(t*dist<0.75||(1-t)*dist<0.75) continue;
         var px=x1+(x2-x1)*t, pz=z1+(z2-z1)*t;
         if(px>minX&&px<maxX&&pz>minZ&&pz<maxZ) return true;
@@ -1742,14 +1833,43 @@ function csBuildGraph(){
     return false;
   }
   CS.segBlocked=segBlocked;
-  for(var i=0;i<CS.nodes.length;i++){
-    for(var j=i+1;j<CS.nodes.length;j++){
-      var a=CS.nodes[i],b=CS.nodes[j];
-      if(Math.hypot(a.x-b.x,a.z-b.z)<=9.5&&!segBlocked(a.x,a.z,b.x,b.z,0.45)){
-        a.edges.push(j); b.edges.push(i);
-      }
-    }
+  var grid={}, gx,gz;
+  for(gx=-54;gx<=54;gx+=4) for(gz=-34;gz<=34;gz+=4){
+    if(insideCollider(gx,gz,0.55)) continue;
+    grid[gx+","+gz]=CS.nodes.length;
+    CS.nodes.push({x:gx,z:gz,edges:[]});
   }
+  function link(i,j){
+    if(i==null||j==null||i===j) return;
+    var a=CS.nodes[i],b=CS.nodes[j];
+    if(a.edges.indexOf(j)>=0) return;
+    if(!segBlocked(a.x,a.z,b.x,b.z,0.45)){ a.edges.push(j); b.edges.push(i); }
+  }
+  for(gx=-54;gx<=54;gx+=4) for(gz=-34;gz<=34;gz+=4){
+    var idx=grid[gx+","+gz]; if(idx==null) continue;
+    link(idx,grid[(gx+4)+","+gz]);
+    link(idx,grid[gx+","+(gz+4)]);
+    link(idx,grid[(gx+4)+","+(gz+4)]);
+    link(idx,grid[(gx+4)+","+(gz-4)]);
+  }
+  /* pontos táticos ligados à grade ao redor */
+  var extra=[[-49,0],[49,0],[42,-23],[42,23],[0,5.5],[0,-5.5],
+    [-38,-29],[-38,29],[3,-29],[3,29],[29,-29],[29,29],
+    [48,-17],[48,17],[22,3],[-22,-3],[34.5,-26],[34.5,26]];
+  ["A","B"].forEach(function(L){
+    for(var i=0;i<CS_SITE_HOLDS.length;i++){
+      var h=csSiteHold(L,i); extra.push([h.x,h.z]);
+    }
+  });
+  extra.forEach(function(p){
+    if(insideCollider(p[0],p[1],0.4)) return;
+    var idx=CS.nodes.length;
+    CS.nodes.push({x:p[0],z:p[1],edges:[]});
+    for(var j=0;j<idx;j++){
+      var n=CS.nodes[j];
+      if(Math.hypot(n.x-p[0],n.z-p[1])<=7.5) link(idx,j);
+    }
+  });
 }
 function csNearestNode(x,z){
   var best=0,bd=1e9;
@@ -1795,43 +1915,44 @@ function buildCSMap(mapId){
   scene.fog=new THREE.Fog(meta.fog,meta.fogNear,meta.fogFar);
   var hemi=new THREE.HemisphereLight(0xd8ecff,0x44503c,meta.hemi*0.42); CS.group.add(hemi);
   var sun=new THREE.DirectionalLight(meta.sun,0.95);
-  sun.position.copy(csWorld(28,42,18));
+  sun.position.copy(csWorld(38,54,26));
   sun.target.position.copy(csWorld(0,0,0));
   sun.castShadow=true;
   sun.shadow.mapSize.set(1024,1024);
-  sun.shadow.camera.left=-46; sun.shadow.camera.right=46;
-  sun.shadow.camera.top=40; sun.shadow.camera.bottom=-40;
-  sun.shadow.camera.far=120; sun.shadow.bias=-0.0005;
+  sun.shadow.camera.left=-66; sun.shadow.camera.right=66;
+  sun.shadow.camera.top=48; sun.shadow.camera.bottom=-48;
+  sun.shadow.camera.far=160; sun.shadow.bias=-0.0005;
   CS.group.add(sun); CS.group.add(sun.target);
-  var groundTex=csGroundTexture(); groundTex.repeat.set(7,6);
-  var ground=new THREE.Mesh(new THREE.PlaneGeometry(78,62),
+  var groundTex=csGroundTexture(); groundTex.repeat.set(11,8);
+  var ground=new THREE.Mesh(new THREE.PlaneGeometry(150,104),
     new THREE.MeshStandardMaterial({ map:groundTex, roughness:0.94, metalness:0 }));
   ground.rotation.x=-Math.PI/2; ground.position.copy(csWorld(0,0,0));
   ground.receiveShadow=true; CS.group.add(ground); CS.hit.push(ground);
   /* muros do perímetro */
   var wallM=mapId==="favela"?mat(0x9a7a5c,0.92,0):mapId==="vietna"?mat(0x5c6644,0.95,0):mat(0x2456a8,0.75,0.1);
   var wallH=mapId==="estadio"?1.15:3.1;
-  csBox(0,wallH/2,-26.5,71,wallH,1,wallM,{collider:true,hit:true,cast:true});
-  csBox(0,wallH/2,26.5,71,wallH,1,wallM,{collider:true,hit:true,cast:true});
-  csBox(-34.5,wallH/2,0,1,wallH,54,wallM,{collider:true,hit:true,cast:true});
-  csBox(34.5,wallH/2,0,1,wallH,54,wallM,{collider:true,hit:true,cast:true});
+  csBox(0,wallH/2,-36,113,wallH,1,wallM,{collider:true,hit:true,cast:true});
+  csBox(0,wallH/2,36,113,wallH,1,wallM,{collider:true,hit:true,cast:true});
+  csBox(-56,wallH/2,0,1,wallH,73,wallM,{collider:true,hit:true,cast:true});
+  csBox(56,wallH/2,0,1,wallH,73,wallM,{collider:true,hit:true,cast:true});
   if(mapId==="estadio"){
-    for(var ax=-32;ax<=32;ax+=8){
-      csSign(ax%16===0?"MIRA+":"NORTE","",ax,0.62,-25.9,7.6,0,ax%16===0?"#123a7a":"#b81f2d","#ffffff");
-      csSign(ax%16===0?"VETOR":"RIO COLA","",ax,0.62,25.9,7.6,Math.PI,ax%16===0?"#0d7a55":"#f2b134","#ffffff");
+    for(var ax=-49.5;ax<=49.5;ax+=11){
+      csSign(Math.round(ax)%22===0?"MIRA+":"NORTE","",ax,0.62,-35.4,10.6,0,Math.round(ax)%22===0?"#123a7a":"#b81f2d","#ffffff");
+      csSign(Math.round(ax)%22===0?"VETOR":"RIO COLA","",ax,0.62,35.4,10.6,Math.PI,Math.round(ax)%22===0?"#0d7a55":"#f2b134","#ffffff");
     }
   }
   CS_BLOCKS.forEach(csBuildBlock);
   CS_COVER.forEach(csBuildCover);
+  CS_LOWWALLS.forEach(csLowWall);
   /* barris e caixas extras */
   var barrelM=mapId==="vietna"?mat(0x4c5c38,0.7,0.4):mapId==="favela"?mat(0x2e6da8,0.7,0.2):mat(0xc22e3e,0.65,0.2);
-  [[-15,-22],[15,-22],[-15,22],[15,22],[-31,-8],[31,8]].forEach(function(p){
+  [[-22,-32.4],[22,-32.4],[-22,32.4],[22,32.4],[-52,-12],[52,12],[-52,12],[52,-12]].forEach(function(p){
     csCyl(p[0],0.55,p[1],0.42,1.1,barrelM,{collider:true,hit:true,cast:true});
     csCyl(p[0]+0.95,0.55,p[1]+0.3,0.42,1.1,barrelM,{collider:true,hit:true,cast:true});
   });
-  CS.sites={ A:{x:24,z:-19}, B:{x:24,z:19} };
-  csSiteMarker("A",24,-19,"#ffd23f");
-  csSiteMarker("B",24,19,"#38e1ff");
+  CS.sites={ A:{x:CS_SITES.A.x,z:CS_SITES.A.z}, B:{x:CS_SITES.B.x,z:CS_SITES.B.z} };
+  csSiteMarker("A",CS_SITES.A.x,CS_SITES.A.z,"#ffd23f");
+  csSiteMarker("B",CS_SITES.B.x,CS_SITES.B.z,"#38e1ff");
   csBackdrop();
   csBuildGraph();
   /* modelo da bomba (reutilizado: carregada some, plantada aparece) */
@@ -2028,7 +2149,7 @@ function makeBot(team,index,opts){
   return bot;
 }
 function csSpawnPoints(side){
-  var base=side==="attack"?{x:-29,z:0}:{x:29,z:0};
+  var base=side==="attack"?{x:-49,z:0}:{x:49,z:0}; /* bases longe: ninguém nasce vendo o inimigo */
   var offs=[[0,0],[1.9,-2.5],[1.9,2.5],[0.3,-4.8],[0.3,4.8]];
   return offs.map(function(o){
     return { x:base.x+(side==="attack"?o[0]:-o[0]), z:base.z+o[1] };
@@ -2115,6 +2236,7 @@ function setupRound(first){
   CS.smokes.forEach(function(s){ CS.group.remove(s.group); }); CS.smokes=[];
   CS.fires.forEach(function(f){ CS.group.remove(f.group); }); CS.fires=[];
   CS.strategySite=Math.random()<0.5?"A":"B";
+  CS.enemyStrategySite=Math.random()<0.5?"A":"B";
   var usSide=CS.side, themSide=usSide==="attack"?"defense":"attack";
   var usPts=csSpawnPoints(usSide), themPts=csSpawnPoints(themSide);
   /* jogador */
@@ -2133,6 +2255,7 @@ function setupRound(first){
     var wasAlive=bot.alive;
     bot.hp=100; bot.alive=true; bot.deadT=0; bot.target=null; bot.lastSeen=null;
     bot.channel=0; bot.flashT=0; bot.state="advance"; bot.path=[]; bot.pathI=0;
+    bot.route=null; bot.holdPos=null; bot.holdFace=null;
     bot.useHeld=false; bot.reloadT=0; bot.spreadKick=0; bot.crouch=false;
     bot.group.visible=true; bot.group.rotation.set(0,0,0);
     bot.nameSprite.visible=true;
@@ -2174,43 +2297,68 @@ function setupRound(first){
     var attackers=CS.bots.filter(function(b){ return b.team==="them"; });
     CS.bomb.carrier=attackers[Math.floor(Math.random()*attackers.length)];
   }
-  S.timeLeft=100; S.timeTotal=100;
+  if(CS.bomb.carrier&&CS.bomb.carrier!=="player"){
+    var cb=CS.bomb.carrier;
+    var mainSite=cb.team==="us"?CS.strategySite:CS.enemyStrategySite;
+    cb.goalSite=mainSite; cb.role="attack"+mainSite;
+    csBotRouteToSite(cb,mainSite,"lane");
+  }
+  S.timeLeft=115; S.timeTotal=115;
   S.state="csbuy";
   updateCSHUD(); updateHUD();
   openCSBuy(first);
   if(typeof NET!=="undefined"&&NET.active&&NET.role==="host") netSendSnapshot(true);
 }
+function csBotRouteToSite(bot,site,via){
+  /* rota do atacante até o bomb: lateral longa e segura, ou pelo
+     meio (confronto direto na praça) e conector até a rota do bomb */
+  var s=CS.sites[site], laneZ=site==="A"?-29:29, pts;
+  if(via==="mid") pts=[{x:-1,z:site==="A"?-5.5:5.5},{x:3,z:laneZ}];
+  else pts=[{x:-38,z:laneZ}];
+  pts.push({x:s.x+rand(-3.5,2),z:s.z+rand(-3.5,3.5)});
+  bot.route=pts;
+  bot.goal=pts[0];
+  bot.path=csPath(bot.x,bot.z,bot.goal.x,bot.goal.z);
+  bot.pathI=0;
+}
 function assignBotRole(bot){
   var side=csTeamSide(bot.team);
   var mates=CS.bots.filter(function(b){ return b.team===bot.team; });
   var idx=mates.indexOf(bot);
-  var main=bot.team==="us"?CS.strategySite:(Math.random()<0.5?"A":"B");
-  if(bot.team==="them") bot.teamSite=main;
+  bot.route=null; bot.holdPos=null; bot.holdFace=null;
   if(side==="attack"){
-    var site=bot.team==="us"?CS.strategySite:(bot.teamSite||"A");
-    if(idx===mates.length-1&&mates.length>2) site=site==="A"?"B":"A"; /* um faz fake no outro bomb */
-    bot.role="attack"+site; bot.goalSite=site;
-    var s=CS.sites[site];
-    bot.goal={ x:s.x+rand(-2.5,1.5), z:s.z+rand(-2.5,2.5) };
+    /* bandidos: maioria no bomb principal pela rota lateral, um pelo
+       meio e, em time cheio, um faz fake no outro bomb */
+    var main=bot.team==="us"?CS.strategySite:CS.enemyStrategySite;
+    var site=main, via="lane";
+    if(mates.length>2&&idx===mates.length-1) site=main==="A"?"B":"A";
+    else if(idx===2||(mates.length>3&&idx===3)) via="mid";
+    bot.role="attack"+site; bot.goalSite=site; bot.teamSite=main;
+    csBotRouteToSite(bot,site,via);
   } else {
+    /* policiais divididos: dentro de cada bomb, nas entradas das
+       rotas laterais e um de olho no meio */
     var spots=[
-      {site:"A",x:27.5,z:-15.5},{site:"B",x:27.5,z:15.5},
-      {site:"A",x:20,z:-22},{site:"B",x:20,z:22},{site:"mid",x:14,z:0}
+      {site:"A",x:48,z:-17,fx:-1,fz:-0.35},
+      {site:"B",x:48,z:17,fx:-1,fz:0.35},
+      {site:"mid",x:22,z:3,fx:-1,fz:-0.25},
+      {site:"A",x:29,z:-29,fx:-1,fz:0},
+      {site:"B",x:29,z:29,fx:-1,fz:0}
     ];
-    var order=CS.teamSize===3?[0,1,4]:[0,1,2,3,4];
-    var spot=spots[order[idx%order.length]];
+    var spot=spots[idx%spots.length];
     bot.role="hold"+spot.site; bot.goalSite=spot.site;
     bot.holdPos={x:spot.x,z:spot.z};
+    bot.holdFace=Math.atan2(spot.fx,spot.fz);
     bot.goal={x:spot.x,z:spot.z};
+    bot.path=csPath(bot.x,bot.z,bot.goal.x,bot.goal.z);
+    bot.pathI=0;
   }
-  bot.path=csPath(bot.x,bot.z,bot.goal.x,bot.goal.z);
-  bot.pathI=0;
 }
 function openCSBuy(first){
   S.state="csbuy"; CS.buyOpen=true;
   exitPointerLock(); /* libera o cursor para comprar */
-  var sideTxt=CS.side==="attack"?"Você está <b>ATACANDO</b>: plante a bomba no bomb A ou B, ou elimine o time inimigo."
-                              :"Você está <b>DEFENDENDO</b>: impeça o plant ou desarme a bomba.";
+  var sideTxt=CS.side==="attack"?"Você é do time dos <b>BANDIDOS</b>: plante a bomba no bomb A ou B (só vocês plantam), ou elimine os policiais."
+                              :"Você é do time dos <b>POLICIAIS</b>: defenda os bombs A e B, impeça o plant e desarme a bomba se plantarem.";
   var banner;
   if(CS.round===1)
     banner="🔫 <b>Round 1 — só pistola!</b> "+sideTxt+" Cada eliminação rende <b>$ 300</b>. Vença rounds para comprar armas melhores, colete, capacete e granadas.";
@@ -2233,11 +2381,11 @@ function beginRound(){
   showOv(null);
   S.state="playing";
   enterPlayingWithCapture();
-  S.timeLeft=100; S.timeTotal=100;
+  S.timeLeft=115; S.timeTotal=115;
   var obj=CS.side==="attack"
-    ? "Plante a bomba no <b>Bomb "+CS.strategySite+"</b> ("+CS_MAPS[CS.mapId]["site"+CS.strategySite]+") — seu time vai junto"
-    : "Defenda os bombs <b>A</b> e <b>B</b> — desarme com <b>E</b> se plantarem";
-  toast("ROUND <b>"+CS.round+"</b>", CS.side==="attack"?"ATACANDO · "+CS_MAPS[CS.mapId].name:"DEFENDENDO · "+CS_MAPS[CS.mapId].name);
+    ? "Plante no <b>Bomb "+CS.strategySite+"</b> ("+CS_MAPS[CS.mapId]["site"+CS.strategySite]+") — rota lateral é longa e segura, pelo <b>MEIO</b> o confronto é direto"
+    : "Defenda os bombs <b>A</b> e <b>B</b> e fique de olho no <b>MEIO</b> — desarme com <b>E</b> se plantarem";
+  toast("ROUND <b>"+CS.round+"</b>", CS.side==="attack"?"BANDIDOS · "+CS_MAPS[CS.mapId].name:"POLICIAIS · "+CS_MAPS[CS.mapId].name);
   $("objective").innerHTML=obj;
   $("objective").classList.add("show");
   sndRoundStart();
@@ -2368,7 +2516,7 @@ function updateCSHUD(){
   $("healthBox").classList.add("show");
   $("scoreUs").textContent=CS.scoreUs;
   $("scoreThem").textContent=CS.scoreThem;
-  $("scoreMid").innerHTML="ROUND "+CS.round+" · "+(CS.side==="attack"?"ATACANDO":"DEFENDENDO")+
+  $("scoreMid").innerHTML="ROUND "+CS.round+" · "+(CS.side==="attack"?"BANDIDOS":"POLICIAIS")+
     "<br>"+csAlive("us")+" vivos x "+csAlive("them")+" vivos";
   var hp=Math.max(0,Math.ceil(CS.player.hp));
   $("healthNum").textContent=hp;
@@ -2403,34 +2551,59 @@ function openScoreboard(){
   $("scoreTables").innerHTML=csScoreboardHTML();
   showOv("scoreOv");
 }
+function csZoneName(x,z){
+  if(Math.hypot(x-CS_SITES.A.x,z-CS_SITES.A.z)<13) return "BOMB <b>A</b> · "+CS_MAPS[CS.mapId].siteA;
+  if(Math.hypot(x-CS_SITES.B.x,z-CS_SITES.B.z)<13) return "BOMB <b>B</b> · "+CS_MAPS[CS.mapId].siteB;
+  if(x<-40&&Math.abs(z)<11) return "BASE DOS <b>BANDIDOS</b>";
+  if(x>40&&Math.abs(z)<11) return "BASE DOS <b>POLICIAIS</b>";
+  if(Math.abs(x)<15&&Math.abs(z)<11) return "<b>MEIO</b> DO MAPA";
+  if(z<-21) return x>24?"ENTRADA DO BOMB <b>A</b>":"ROTA DO BOMB <b>A</b>";
+  if(z>21) return x>24?"ENTRADA DO BOMB <b>B</b>":"ROTA DO BOMB <b>B</b>";
+  if(Math.abs(z)<11) return x<0?"SAÍDA DA BASE · <b>MEIO</b>":"<b>MEIO</b> · LADO DA DEFESA";
+  return z<0?"CONECTOR DO <b>A</b>":"CONECTOR DO <b>B</b>";
+}
 function drawMinimap(){
   var cv=$("minimap"); if(!cv||!CS.active) return;
   var g=cv.getContext("2d"), W=cv.width,H=cv.height;
-  function mx(x){ return (x+36)/72*W; }
-  function mz(z){ return (z+28)/56*H; }
+  function mx(x){ return (x+58)/116*W; }
+  function mz(z){ return (z+38)/76*H; }
   g.fillStyle=CS.mapId==="estadio"?"#1e6e38":CS.mapId==="vietna"?"#33402c":"#4c4238";
   g.fillRect(0,0,W,H);
+  /* rotas laterais e meio mais claros que o resto do chão */
+  g.fillStyle="rgba(255,255,255,.07)";
+  g.fillRect(mx(-56),mz(-36),112/116*W,14/76*H);
+  g.fillRect(mx(-56),mz(22),112/116*W,14/76*H);
+  g.fillRect(mx(-56),mz(-8),112/116*W,16/76*H);
   g.fillStyle="rgba(10,16,26,.72)";
   CS_BLOCKS.forEach(function(b){
-    g.fillRect(mx(b[0]-b[2]/2),mz(b[1]-b[3]/2),b[2]/72*W,b[3]/56*H);
+    g.fillRect(mx(b[0]-b[2]/2),mz(b[1]-b[3]/2),b[2]/116*W,b[3]/76*H);
+  });
+  g.fillStyle="rgba(10,16,26,.45)";
+  CS_LOWWALLS.forEach(function(wl){
+    g.fillRect(mx(wl[0]-wl[2]/2),mz(wl[1]-wl[3]/2),Math.max(wl[2]/116*W,2),Math.max(wl[3]/76*H,2));
   });
   g.strokeStyle="rgba(255,255,255,.35)"; g.lineWidth=2;
-  g.strokeRect(mx(-34.5),mz(-26.5),69/72*W,53/56*H);
+  g.strokeRect(mx(-56),mz(-36),112/116*W,72/76*H);
+  /* bases e meio */
+  g.font="700 12px 'Arial Narrow',sans-serif"; g.textAlign="center";
+  g.fillStyle="rgba(255,176,32,.9)"; g.fillText("BASE",mx(-49),mz(0)+4);
+  g.fillStyle="rgba(56,225,255,.9)"; g.fillText("BASE",mx(49),mz(0)+4);
+  g.fillStyle="rgba(255,255,255,.85)"; g.fillText("MEIO",mx(0),mz(0)+4);
   ["A","B"].forEach(function(L){
     var s=CS.sites[L];
     g.strokeStyle=L==="A"?"#ffd23f":"#38e1ff"; g.lineWidth=3;
-    g.beginPath(); g.arc(mx(s.x),mz(s.z),17,0,7); g.stroke();
+    g.beginPath(); g.arc(mx(s.x),mz(s.z),CS_SITE_RADIUS/116*W,0,7); g.stroke();
     g.fillStyle=L==="A"?"#ffd23f":"#38e1ff";
-    g.font="700 19px 'Arial Narrow',sans-serif"; g.textAlign="center";
+    g.font="700 20px 'Arial Narrow',sans-serif"; g.textAlign="center";
     g.fillText(L,mx(s.x),mz(s.z)+7);
   });
   CS.smokes.forEach(function(s){
     g.fillStyle="rgba(220,228,238,.55)";
-    g.beginPath(); g.arc(mx(s.x),mz(s.z),s.r/72*W,0,7); g.fill();
+    g.beginPath(); g.arc(mx(s.x),mz(s.z),s.r/116*W,0,7); g.fill();
   });
   CS.fires.forEach(function(f){
     g.fillStyle="rgba(255,110,30,.75)";
-    g.beginPath(); g.arc(mx(f.x),mz(f.z),f.r/72*W,0,7); g.fill();
+    g.beginPath(); g.arc(mx(f.x),mz(f.z),f.r/116*W,0,7); g.fill();
   });
   if(CS.bomb.state==="planted"||CS.bomb.state==="dropped"){
     g.fillStyle=Math.floor(performance.now()/280)%2?"#ff3b30":"#ffd23f";
@@ -2442,7 +2615,7 @@ function drawMinimap(){
     var show=b.team==="us"||(CS.spotted[b.name]&&performance.now()-CS.spotted[b.name]<2600);
     if(!show) return;
     g.fillStyle=b.team==="us"?"#38e1ff":"#ff5a4e";
-    g.beginPath(); g.arc(mx(b.x),mz(b.z),5.5,0,7); g.fill();
+    g.beginPath(); g.arc(mx(b.x),mz(b.z),5,0,7); g.fill();
     g.strokeStyle="rgba(0,0,0,.7)"; g.lineWidth=1.5; g.stroke();
     if(CS.bomb.carrier===b){ g.fillStyle="#ffd23f"; g.font="700 13px sans-serif"; g.fillText("💣",mx(b.x),mz(b.z)-9); }
   });
@@ -2458,6 +2631,8 @@ function drawMinimap(){
     g.strokeStyle="#0a5d78"; g.lineWidth=2; g.stroke();
     if(CS.bomb.carrier==="player"){ g.font="700 14px sans-serif"; g.fillText("💣",px,pz-13); }
   }
+  var zl=$("zoneLabel");
+  if(zl) zl.innerHTML=csZoneName(csLocalX(S.px),csLocalZ(S.pz));
 }
 function renderCSShop(){
   $("shopMoney").textContent=fmt(S.money);
@@ -3061,7 +3236,7 @@ function csCollideCircle(pos,radius){
       }
     }
   }
-  pos.x=clamp(pos.x,-33.4,33.4); pos.z=clamp(pos.z,-25.4,25.4);
+  pos.x=clamp(pos.x,-CS_BOUNDS.x,CS_BOUNDS.x); pos.z=clamp(pos.z,-CS_BOUNDS.z,CS_BOUNDS.z);
   return pos;
 }
 function csEnemiesOf(bot){
@@ -3214,16 +3389,27 @@ function csPlantBomb(carrier,x,z,site){
     S.money=Math.min(16000,S.money+300);
     toastSmall("Plant realizado · +$ 300");
   } else if(carrier) carrier.money=Math.min(16000,carrier.money+300);
-  /* defensores rotacionam, atacantes seguram o bomb */
+  /* policiais rotacionam para retomar; bandidos se escondem nas
+     coberturas do bomb, cada um num canto, de olho nas entradas */
+  var atkIdx=0;
   CS.bots.forEach(function(b){
-    if(!b.alive) return;
+    if(!b.alive||b.isHuman) return;
     var bSide=csTeamSide(b.team);
+    b.route=null;
     if(bSide==="defense"){
-      csBotSetGoal(b,x+rand(-3.5,3.5),z+rand(-3.5,3.5));
-      b.state="rotate";
+      b.holdPos=null; b.state="rotate";
+      var off=CS_RETAKE_OFFSETS[b.index%CS_RETAKE_OFFSETS.length];
+      csBotSetGoal(b,x+off[0],z+off[1]);
     } else {
-      csBotSetGoal(b,x+rand(-5,2),z+rand(-5,5));
       b.state="hold";
+      var sc=CS.sites[site];
+      if(b.holdPos&&Math.hypot(b.holdPos.x-sc.x,b.holdPos.z-sc.z)<14){
+        csBotSetGoal(b,b.holdPos.x,b.holdPos.z); /* já estava escondido no bomb */
+      } else {
+        var h=csSiteHold(site,atkIdx++);
+        b.holdPos={x:h.x,z:h.z}; b.holdFace=h.face;
+        csBotSetGoal(b,h.x,h.z);
+      }
     }
   });
   updateCSHUD(); updateHUD();
@@ -3273,12 +3459,24 @@ function csBotThink(bot,now){
   if(CS.bomb.state==="planted"){
     if(side==="defense"){
       var dBomb=Math.hypot(bot.x-CS.bomb.x,bot.z-CS.bomb.z);
-      var matesNear=CS.bots.some(function(b){
+      var matesNear=CS.bomb.channelBy==="player"||CS.bots.some(function(b){
         return b!==bot&&b.alive&&b.team===bot.team&&b.channel>0;
       });
+      var defenders=CS.bots.filter(function(b){
+        return b.alive&&b.team===bot.team&&!b.isHuman;
+      }).sort(function(a,b){
+        return Math.hypot(a.x-CS.bomb.x,a.z-CS.bomb.z)-
+               Math.hypot(b.x-CS.bomb.x,b.z-CS.bomb.z);
+      });
+      var rank=defenders.indexOf(bot);
       if(dBomb<2.1&&!matesNear&&!bot.target){
         bot.channel=0.001; bot.channelKind="defuse"; bot.state="defuse";
-      } else if(dBomb>4) csBotSetGoal(bot,CS.bomb.x+rand(-3,3),CS.bomb.z+rand(-3,3));
+      } else if(rank<2&&!matesNear){
+        csBotSetGoal(bot,CS.bomb.x,CS.bomb.z);
+      } else {
+        var off=CS_RETAKE_OFFSETS[bot.index%CS_RETAKE_OFFSETS.length];
+        csBotSetGoal(bot,CS.bomb.x+off[0],CS.bomb.z+off[1]);
+      }
     }
     return;
   }
@@ -3288,21 +3486,41 @@ function csBotThink(bot,now){
       attackers.sort(function(a,b){
         return Math.hypot(a.x-CS.bomb.x,a.z-CS.bomb.z)-Math.hypot(b.x-CS.bomb.x,b.z-CS.bomb.z);
       });
-      if(attackers[0]===bot&&!(CS.side==="attack"&&CS.player.alive))
+      if(attackers[0]===bot&&!(CS.side==="attack"&&CS.player.alive)){
+        bot.route=null; bot.holdPos=null;
         csBotSetGoal(bot,CS.bomb.x,CS.bomb.z);
-      else if(attackers[0]===bot&&CS.side!=="attack")
+      } else if(attackers[0]===bot&&CS.side!=="attack"){
+        bot.route=null; bot.holdPos=null;
         csBotSetGoal(bot,CS.bomb.x,CS.bomb.z);
+      }
     } else if(bot.role==="holdA"||bot.role==="holdB"){
       csBotSetGoal(bot,CS.bomb.x+rand(-4,4),CS.bomb.z+rand(-4,4));
     }
     return;
   }
+  if(side==="attack"&&bot.route&&bot.route.length>1&&bot.goal&&
+     Math.hypot(bot.x-bot.goal.x,bot.z-bot.goal.z)<2.6){
+    bot.route.shift();
+    csBotSetGoal(bot,bot.route[0].x,bot.route[0].z);
+  }
   if(side==="attack"&&CS.bomb.carrier===bot){
     var s=CS.sites[bot.goalSite||"A"];
-    if(Math.hypot(bot.x-s.x,bot.z-s.z)<4.2&&!bot.target){
+    if(Math.hypot(bot.x-s.x,bot.z-s.z)<CS_SITE_RADIUS-0.6&&!bot.target){
       bot.channel=0.001; bot.channelKind="plant"; bot.state="plant";
-    } else csBotSetGoal(bot,s.x,s.z);
+    } else if(!bot.route||bot.route.length<=1){
+      if(bot.goal) csBotSetGoal(bot,bot.goal.x,bot.goal.z);
+      else csBotSetGoal(bot,s.x,s.z);
+    }
     return;
+  }
+  if(side==="attack"&&bot.route&&bot.route.length===1&&bot.goal&&!bot.holdPos&&
+     Math.hypot(bot.x-bot.goal.x,bot.z-bot.goal.z)<2.4){
+    /* chegou no bomb: ocupa um esconderijo e cobre as entradas
+       enquanto o portador planta */
+    var mates2=CS.bots.filter(function(b){ return b.team===bot.team; });
+    var h=csSiteHold(bot.goalSite||"A",mates2.indexOf(bot)+1);
+    bot.holdPos={x:h.x,z:h.z}; bot.holdFace=h.face; bot.state="hold";
+    csBotSetGoal(bot,h.x,h.z);
   }
   if(side==="defense"&&bot.lastSeen&&now-bot.lastSeenT<2.5&&bot.role!=="holdA"&&bot.role!=="holdB"){
     csBotSetGoal(bot,bot.lastSeen.x,bot.lastSeen.z);
@@ -3360,14 +3578,18 @@ function updateBot(bot,dt,now){
         moveX=ndx/ndist; moveZ=ndz/ndist;
         wantSpeed=diff.speed*(bot.weapon==="awp"?0.88:1);
         faceYaw=Math.atan2(ndx,ndz);
-        /* defensor no posto: fica e mira para a entrada */
-        if(csTeamSide(bot.team)==="defense"&&bot.holdPos&&
-           Math.hypot(bot.x-bot.holdPos.x,bot.z-bot.holdPos.z)<1.2&&CS.bomb.state!=="planted"){
+        /* no posto/esconderijo: fica e varre a entrada com a mira */
+        if(bot.holdPos&&Math.hypot(bot.x-bot.holdPos.x,bot.z-bot.holdPos.z)<1.2&&
+           (CS.bomb.state==="planted"||bot.state==="hold"||csTeamSide(bot.team)==="defense")){
           wantSpeed=0;
-          faceYaw=bot.holdPos.x>20?-Math.PI/2:Math.PI;
-          faceYaw+=Math.sin(now*0.55+bot.index*1.7)*0.5;
+          faceYaw=(bot.holdFace!=null?bot.holdFace:-Math.PI/2)+
+                  Math.sin(now*0.55+bot.index*1.7)*0.45;
         }
       }
+    } else if(bot.holdPos&&Math.hypot(bot.x-bot.holdPos.x,bot.z-bot.holdPos.z)<1.6&&
+              (CS.bomb.state==="planted"||bot.state==="hold"||csTeamSide(bot.team)==="defense")){
+      faceYaw=(bot.holdFace!=null?bot.holdFace:-Math.PI/2)+
+              Math.sin(now*0.55+bot.index*1.7)*0.45;
     } else if(bot.lastSeen&&now-bot.lastSeenT<5){
       faceYaw=Math.atan2(bot.lastSeen.x-bot.x,bot.lastSeen.z-bot.z);
     }
@@ -3413,7 +3635,9 @@ function updateBot(bot,dt,now){
     CS.bomb.state="carried"; CS.bomb.carrier=bot; CS.bomb.mesh.visible=false;
     toastSmall(bot.name+" pegou a bomba!");
     var s=CS.sites[bot.goalSite||"A"];
-    csBotSetGoal(bot,s.x,s.z);
+    bot.holdPos=null;
+    bot.route=[{x:s.x+rand(-2.5,1.5),z:s.z+rand(-2.5,2.5)}];
+    csBotSetGoal(bot,bot.route[0].x,bot.route[0].z);
   }
 }
 
@@ -3700,7 +3924,7 @@ function csPlayerContext(){
   if(CS.side==="attack"&&CS.bomb.carrier==="player"&&CS.bomb.state==="carried"){
     ["A","B"].forEach(function(L){
       var s=CS.sites[L];
-      if(Math.hypot(lx-s.x,lz-s.z)<4.6){
+      if(Math.hypot(lx-s.x,lz-s.z)<CS_SITE_RADIUS){
         kind="plant"; need=3.2;
         label="Segure <b>E</b> para plantar no Bomb "+L;
       }
@@ -3757,7 +3981,7 @@ function updateCS(dt,now){
         if(CS.bomb.light) CS.bomb.light.intensity=Math.floor(now*4)%2?2.4:0.15;
         if(CS.bomb.timer<=0) csExplodeBomb();
       } else {
-        S.timeLeft-=dt; S.timeTotal=100;
+        S.timeLeft-=dt; S.timeTotal=115;
         var sec=Math.ceil(S.timeLeft);
         if(sec<=5&&sec>0&&sec!==updateCS._lastSec){ updateCS._lastSec=sec; sndTick(); }
         if(S.timeLeft<=0){
@@ -3779,7 +4003,7 @@ function updateCS(dt,now){
       if(CS.player.alive&&CS.side==="attack"&&CS.bomb.carrier==="player"&&CS.bomb.state==="carried"){
         var lx=csLocalX(S.px),lz=csLocalZ(S.pz);
         var nearSite=["A","B"].some(function(L){
-          return Math.hypot(lx-CS.sites[L].x,lz-CS.sites[L].z)<4.6;
+          return Math.hypot(lx-CS.sites[L].x,lz-CS.sites[L].z)<CS_SITE_RADIUS;
         });
         if(nearSite) $("objective").innerHTML="Você está no bomb — segure <b>E</b> para plantar";
       }
@@ -5761,8 +5985,8 @@ function netApplySnapshot(msg){
     if(!NET.localPaused&&S.state!=="playing"){
       S.state="playing"; CS.buyOpen=false; showOv(null);
       toast("ROUND <b>"+CS.round+"</b>",
-        CS.side==="attack"?"ATACANDO · "+CS_MAPS[CS.mapId].name
-                          :"DEFENDENDO · "+CS_MAPS[CS.mapId].name);
+        CS.side==="attack"?"BANDIDOS · "+CS_MAPS[CS.mapId].name
+                          :"POLICIAIS · "+CS_MAPS[CS.mapId].name);
       enterPlayingWithoutGesture();
     }
   } else if(msg.phase==="paused"&&!NET.localPaused){
@@ -5871,7 +6095,7 @@ function netGuestUsePrompt(){
   if(CS.side==="attack"&&CS.bomb.carrier==="player"&&CS.bomb.state==="carried"){
     ["A","B"].forEach(function(L){
       var st=CS.sites[L];
-      if(Math.hypot(lx-st.x,lz-st.z)<4.6){
+      if(Math.hypot(lx-st.x,lz-st.z)<CS_SITE_RADIUS){
         label="Segure <b>E</b> para plantar no Bomb "+L; need=3.2;
       }
     });
@@ -6435,7 +6659,7 @@ function netChannelTick(dt){
        CS.bomb.state==="carried"){
       ["A","B"].forEach(function(L){
         var st=CS.sites[L];
-        if(Math.hypot(bot.x-st.x,bot.z-st.z)<4.6){ kind="plant"; need=3.2; }
+        if(Math.hypot(bot.x-st.x,bot.z-st.z)<CS_SITE_RADIUS){ kind="plant"; need=3.2; }
       });
     }
     if(csTeamSide(bot.team)==="defense"&&CS.bomb.state==="planted"&&
@@ -6548,7 +6772,7 @@ function init(){
   }
   $("game").appendChild(renderer.domElement);
   scene=new THREE.Scene();
-  camera=new THREE.PerspectiveCamera(BASE_FOV,window.innerWidth/window.innerHeight,0.05,160);
+  camera=new THREE.PerspectiveCamera(BASE_FOV,window.innerWidth/window.innerHeight,0.05,280);
   camera.position.set(S.px,2.05,S.pz);
   scene.add(camera);
   var camLight=new THREE.PointLight(0xbfd9ff,0.5,4.5);
